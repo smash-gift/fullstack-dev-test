@@ -1,0 +1,17 @@
+services:
+  backend:
+    environment:
+      LLM_PROVIDER: fake
+      REDIS_URL: redis://redis:6379/1
+      RATE_LIMIT_MAX: 1000
+
+  e2e:
+    build:
+      context: ./web
+      dockerfile: e2e.Dockerfile
+    environment:
+      E2E_BASE_URL: http://proxy
+      CI: "true"
+    depends_on:
+      proxy:
+        condition: service_healthy
