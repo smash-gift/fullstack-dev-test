@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Uma página recebe a ocasião e o vínculo com a pessoa presenteada. Um serviço Node.js separado pede ao Gemini duas ou três mensagens curtas para um cartão. Caso a geração falhe, a API devolve sugestões locais seguras. O backend guarda as últimas gerações em arquivo e as compartilha com os clientes conectados a ele; não há login nem implantação neste teste.
+Uma página recebe a ocasião e o vínculo com a pessoa presenteada. Um serviço Node.js separado pede ao Gemini duas ou três mensagens curtas para um cartão. Caso a geração falhe, a API devolve sugestões locais seguras. Localmente, o backend pode guardar as últimas mensagens em arquivo; em implantação, usa PostgreSQL compartilhado por meio de `DATABASE_URL`.
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,7 @@ flowchart LR
     B -->|falha do provedor| F[Fallback local]
     F --> B
     B -->|suggestions + source| W
-    B -->|grava e lê| H[(Arquivo de histórico)]
+    B -->|grava e lê| H[(PostgreSQL / Neon)]
     W -->|GET /api/history| B
 ```
 
@@ -46,7 +46,7 @@ Resposta bem-sucedida, inclusive quando o modelo falha:
 
 - **Chamada direta do navegador:** atende ao requisito com poucos componentes. O backend precisa permitir a origem local da aplicação via CORS. A chave do Gemini permanece exclusivamente no processo do backend.
 - **Fallback determinístico:** mantém a função principal disponível em desenvolvimento sem chave e durante indisponibilidade do modelo; as sugestões podem ser menos personalizadas.
-- **Histórico no backend, sem cache:** as últimas 30 mensagens individuais ficam em `backend/data/history.json`, sem dependência de banco para esta instância única. Clientes conectados a ela veem o mesmo histórico, inclusive após reinício. Múltiplas instâncias exigiriam um armazenamento compartilhado. O histórico não evita chamadas ao modelo; em produção, um cache com TTL para combinações normalizadas de ocasião/vínculo reduziria chamadas repetidas.
+- **Histórico compartilhado:** as últimas 30 mensagens individuais são armazenadas em PostgreSQL quando `DATABASE_URL` está configurada. Na Vercel, a integração Neon fornece essa variável e a tabela `mensageria_history` é criada automaticamente. Sem a variável, o backend local usa `backend/data/history.json`, útil para desenvolvimento em uma única máquina. O histórico não evita chamadas ao modelo; em produção, um cache com TTL para combinações normalizadas de ocasião/vínculo reduziria chamadas repetidas.
 - **Sem rate limiting neste protótipo:** em produção, aplicar limite por usuário/IP na borda e observar custo, latência e taxa de fallback. Autenticação e proteção contra abuso seriam necessárias antes de expor a API publicamente.
 - **Privacidade:** ocasião, relação e sugestões ficam no histórico compartilhado do backend e podem ser lidas por qualquer cliente com acesso à API. Não incluir dados pessoais sensíveis. Autenticação e controle de acesso seriam necessários antes de uma exposição pública.
 

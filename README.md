@@ -25,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-Abra **http://localhost:3000**. O fluxo inicial de Aniversário + Amigo(a) já está preenchido. A API escuta em **http://localhost:4000**. Para mudar o endereço da API, defina `NEXT_PUBLIC_API_BASE_URL` em `web/.env.local` antes de iniciar o Next.js. Se mudar a origem do frontend, ajuste `FRONTEND_ORIGIN` em `backend/.env` para a mesma origem. `PORT` e `GEMINI_MODEL` também são configuráveis no backend; o modelo padrão é `gemini-3.5-flash-lite` e o histórico fica em `backend/data/history.json`.
+Abra **http://localhost:3000**. O fluxo inicial de Aniversário + Amigo(a) já está preenchido. A API escuta em **http://localhost:4000**. Para mudar o endereço da API, defina `NEXT_PUBLIC_API_BASE_URL` em `web/.env.local` antes de iniciar o Next.js. Se mudar a origem do frontend, ajuste `FRONTEND_ORIGIN` em `backend/.env` para a mesma origem. `PORT` e `GEMINI_MODEL` também são configuráveis no backend; o modelo padrão é `gemini-3.5-flash-lite`. Localmente, sem `DATABASE_URL`, o histórico fica em `backend/data/history.json`; na Vercel, configure PostgreSQL pela integração Neon.
 
 ## Contrato da API
 
@@ -54,7 +54,7 @@ flowchart LR
     B -->|falha| F[Mensagens locais]
     F --> B
     B -->|suggestions + source| W
-    B -->|grava e lê| H[(Histórico no backend)]
+    B -->|grava e lê| H[(PostgreSQL / Neon)]
     W -->|GET /api/history| B
 ```
 
@@ -65,7 +65,7 @@ O navegador chama a API diretamente. O backend libera por CORS apenas a origem c
 - A API usa prazo de 8 segundos para o Gemini. Ausência de chave, timeout, erro de rede, HTTP não bem-sucedido ou resposta fora do formato esperado resultam em HTTP 200 com `source: "fallback"`. O cliente não recebe erros brutos do provedor. A interface identifica quando mostra sugestões locais.
 - Erro de conexão entre navegador e backend é mostrado na página com opção de tentar novamente.
 - Não há rate limiting nem cache neste teste. Para produção, aplicar limite por usuário/IP na borda, monitorar custo e taxa de fallback, limitar tokens por resposta e adicionar cache com TTL para pares normalizados de ocasião e relação. O modelo único e as mensagens curtas reduzem o custo desta demonstração.
-- O botão **Veja o que já escrevi** busca as últimas 30 mensagens individuais no histórico compartilhado do backend e o faz deslizar sobre as sugestões atuais. O arquivo local do backend persiste após reinícios e é compartilhado por clientes conectados à mesma instância. Não há sincronização entre múltiplas instâncias ou máquinas; para uma implantação distribuída, seria necessário um banco compartilhado, como Firestore. Não há autenticação: quem acessa a API pode consultar o histórico. Antes de expô-la publicamente, seriam necessárias medidas de privacidade e contra abuso. Evite dados pessoais sensíveis.
+- O botão **Veja o que já escrevi** busca as últimas 30 mensagens individuais no histórico compartilhado do backend e o faz deslizar sobre as sugestões atuais. Localmente, o backend usa `backend/data/history.json`; em implantações, use `DATABASE_URL` para persistir as mensagens em PostgreSQL compartilhado. Na Vercel, a integração Neon fornece essa variável e a tabela `mensageria_history` é criada automaticamente na primeira leitura ou gravação. A aplicação exige `DATABASE_URL` na Vercel para não usar armazenamento temporário. Não há autenticação: quem acessa a API pode consultar o histórico. Evite dados pessoais sensíveis.
 
 Mais detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). O plano dos commits locais está em [docs/COMMITS.md](docs/COMMITS.md), e [AGENTS.md](AGENTS.md) registra as instruções dos papéis.
 
