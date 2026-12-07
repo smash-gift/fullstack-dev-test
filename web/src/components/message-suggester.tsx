@@ -163,7 +163,7 @@ export function MessageSuggester() {
             >
               <span aria-hidden="true">✦</span>
               {historyOpen ? "Ocultar histórico" : "Veja o que já escrevi"}
-              <span className="history-toggle-arrow" aria-hidden="true">{historyOpen ? "↑" : "↓"}</span>
+              <span className="history-toggle-arrow" aria-hidden="true">{historyOpen ? "↓" : "↑"}</span>
             </button>
               <div id="message-history" className="history-content" tabIndex={historyOpen ? 0 : -1} aria-label="Histórico de mensagens" aria-hidden={!historyOpen}>
                 {historyStatus === "loading" ? (

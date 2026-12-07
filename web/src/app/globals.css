@@ -141,14 +141,14 @@ h1 em { color: var(--berry); font-style: normal; }
 .empty-state, .feedback-state { width: 100%; max-width: 380px; margin: auto; text-align: center; }
 .envelope-illustration { display: block; width: min(175px, 65%); height: auto; margin: 0 auto 13px; color: var(--berry); }
 .envelope-animated { width: min(190px, 68%); margin-bottom: 18px; animation: letter-float 3s ease-in-out infinite; }
-.envelope-write-line { stroke-dasharray: 70; stroke-dashoffset: 70; }
-.envelope-write-line-one { animation: write-line 2.4s ease-in-out infinite; }
-.envelope-write-line-two { animation: write-line 2.4s .18s ease-in-out infinite; }
-.envelope-write-line-three { animation: write-line 2.4s .36s ease-in-out infinite; }
-.envelope-heart { transform-box: fill-box; transform-origin: center; animation: heart-beat 1.4s ease-in-out infinite; }
-.envelope-sparkle { transform-box: fill-box; transform-origin: center; animation: sparkle-twinkle 1.5s ease-in-out infinite; }
-.envelope-sparkle-right { animation-delay: .45s; }
-.envelope-sparkle-trail { transform-box: fill-box; transform-origin: center; animation: sparkle-twinkle 1.8s .7s ease-in-out infinite; }
+.envelope-animated .envelope-write-line { stroke-dasharray: 70; stroke-dashoffset: 70; }
+.envelope-animated .envelope-write-line-one { animation: write-line 2.4s ease-in-out infinite; }
+.envelope-animated .envelope-write-line-two { animation: write-line 2.4s .18s ease-in-out infinite; }
+.envelope-animated .envelope-write-line-three { animation: write-line 2.4s .36s ease-in-out infinite; }
+.envelope-animated .envelope-heart { transform-box: fill-box; transform-origin: center; animation: heart-beat 1.4s ease-in-out infinite; }
+.envelope-animated .envelope-sparkle { transform-box: fill-box; transform-origin: center; animation: sparkle-twinkle 1.5s ease-in-out infinite; }
+.envelope-animated .envelope-sparkle-right { animation-delay: .45s; }
+.envelope-animated .envelope-sparkle-trail { transform-box: fill-box; transform-origin: center; animation: sparkle-twinkle 1.8s .7s ease-in-out infinite; }
 @keyframes write-line { 0%, 8% { stroke-dashoffset: 70; opacity: .35; } 42%, 76% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 70; opacity: .35; } }
 @keyframes heart-beat { 0%, 100% { transform: scale(1); } 18% { transform: scale(1.17); } 32% { transform: scale(1); } 46% { transform: scale(1.1); } }
 @keyframes sparkle-twinkle { 0%, 100% { opacity: .35; transform: scale(.78) rotate(-12deg); } 50% { opacity: 1; transform: scale(1.18) rotate(12deg); } }
@@ -227,8 +227,8 @@ h1 em { color: var(--berry); font-style: normal; }
   .site-footer { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spinner, .envelope-animated, .envelope-write-line, .envelope-heart, .envelope-sparkle { animation: none; }
-  .envelope-write-line { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .spinner, .envelope-animated, .envelope-animated .envelope-write-line, .envelope-animated .envelope-heart, .envelope-animated .envelope-sparkle { animation: none; }
+  .envelope-animated .envelope-write-line { stroke-dasharray: none; stroke-dashoffset: 0; }
   .submit-button { transition: none; }
   .history-section { transition: none; }
 }
