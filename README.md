@@ -61,7 +61,7 @@ O navegador chama a API diretamente. O backend libera por CORS apenas a origem c
 - A API usa prazo de 8 segundos para o Gemini. Ausência de chave, timeout, erro de rede, HTTP não bem-sucedido ou resposta fora do formato esperado resultam em HTTP 200 com `source: "fallback"`. O cliente não recebe erros brutos do provedor. A interface identifica quando mostra sugestões locais.
 - Erro de conexão entre navegador e backend é mostrado na página com opção de tentar novamente.
 - Não há rate limiting nem cache neste teste. Para produção, aplicar limite por usuário/IP na borda, monitorar custo e taxa de fallback, limitar tokens por resposta e adicionar cache com TTL para pares normalizados de ocasião e relação. O modelo único e as mensagens curtas reduzem o custo desta demonstração.
-- A solução não persiste dados nem exige autenticação. Antes de expor a API publicamente, seriam necessárias medidas contra abuso. Os campos são enviados ao provedor somente para gerar a resposta; evite dados pessoais sensíveis.
+- O botão **Veja o que já escrevi** abre o histórico das últimas 20 gerações, salvo apenas no `localStorage` deste navegador. Cada registro guarda ocasião, relação, data e sugestões, inclusive as de fallback. O backend não armazena esses dados e não exige autenticação. Antes de expor a API publicamente, seriam necessárias medidas contra abuso. Os campos são enviados ao provedor somente para gerar a resposta; evite dados pessoais sensíveis.
 
 Mais detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). O plano dos commits locais está em [docs/COMMITS.md](docs/COMMITS.md), e [AGENTS.md](AGENTS.md) registra as instruções dos papéis.
 

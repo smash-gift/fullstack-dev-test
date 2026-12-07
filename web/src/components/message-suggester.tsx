@@ -28,7 +28,8 @@ export function MessageSuggester() {
   const [relationship, setRelationship] = useState("Amigo(a)");
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copyErrorIndex, setCopyErrorIndex] = useState<number | null>(null);
-  const { state, generate } = useSuggestions();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const { state, history, generate } = useSuggestions();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,6 +135,40 @@ export function MessageSuggester() {
                 </ol>
                 {state.result.source === "fallback" && (
                   <p className="fallback-note" role="status">O gerador está temporariamente indisponível. Estas são sugestões prontas para você continuar.</p>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="history-section">
+            <button
+              className="history-toggle"
+              type="button"
+              aria-expanded={historyOpen}
+              aria-controls="message-history"
+              onClick={() => setHistoryOpen((open) => !open)}
+            >
+              <span aria-hidden="true">✦</span>
+              {historyOpen ? "Ocultar histórico" : "Veja o que já escrevi"}
+              <span className="history-toggle-arrow" aria-hidden="true">{historyOpen ? "↑" : "↓"}</span>
+            </button>
+            {historyOpen && (
+              <div id="message-history" className="history-content" tabIndex={0} aria-label="Histórico de mensagens">
+                {history.length === 0 ? (
+                  <p className="history-empty">Suas mensagens aparecerão aqui depois da primeira geração.</p>
+                ) : (
+                  <ol className="history-list">
+                    {history.map((entry) => (
+                      <li key={entry.id} className="history-entry">
+                        <div className="history-entry-heading">
+                          <strong>{entry.occasion} · {entry.relationship}</strong>
+                          <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</time>
+                        </div>
+                        <ol className="history-messages">
+                          {entry.suggestions.map((message, index) => <li key={`${entry.id}-${index}`}>{message}</li>)}
+                        </ol>
+                      </li>
+                    ))}
+                  </ol>
                 )}
               </div>
             )}
