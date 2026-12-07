@@ -7,7 +7,7 @@ Uma página recebe a ocasião e o vínculo com a pessoa presenteada. Um serviço
 ```mermaid
 flowchart LR
     U[Usuário] --> W[Next.js App Router<br/>web]
-    W -->|POST /api/suggestions| B[Node.js/TypeScript<br/>backend]
+    W -->|POST /api/suggestions| B[Node.js/TypeScript<br/>Vercel Function]
     B -->|chave somente no servidor| O[Gemini]
     O -->|2–3 sugestões| B
     B -->|falha do provedor| F[Fallback local]
@@ -47,6 +47,7 @@ Resposta bem-sucedida, inclusive quando o modelo falha:
 - **Chamada direta do navegador:** atende ao requisito com poucos componentes. O backend precisa permitir a origem local da aplicação via CORS. A chave do Gemini permanece exclusivamente no processo do backend.
 - **Fallback determinístico:** mantém a função principal disponível em desenvolvimento sem chave e durante indisponibilidade do modelo; as sugestões podem ser menos personalizadas.
 - **Histórico compartilhado:** as últimas 30 mensagens individuais são armazenadas em PostgreSQL quando `DATABASE_URL` está configurada. Na Vercel, a integração Neon fornece essa variável e a tabela `mensageria_history` é criada automaticamente. Sem a variável, o backend local usa `backend/data/history.json`, útil para desenvolvimento em uma única máquina. O histórico não evita chamadas ao modelo; em produção, um cache com TTL para combinações normalizadas de ocasião/vínculo reduziria chamadas repetidas.
+- **Implantação do backend na Vercel:** `backend/api/[...path].ts` encaminha as requisições HTTP para os mesmos handlers usados no servidor local. `backend/vercel.json` executa a função em `gru1`, perto do banco Neon em São Paulo.
 - **Sem rate limiting neste protótipo:** em produção, aplicar limite por usuário/IP na borda e observar custo, latência e taxa de fallback. Autenticação e proteção contra abuso seriam necessárias antes de expor a API publicamente.
 - **Privacidade:** ocasião, relação e sugestões ficam no histórico compartilhado do backend e podem ser lidas por qualquer cliente com acesso à API. Não incluir dados pessoais sensíveis. Autenticação e controle de acesso seriam necessários antes de uma exposição pública.
 

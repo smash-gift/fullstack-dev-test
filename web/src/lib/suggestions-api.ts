@@ -66,7 +66,11 @@ export async function requestSuggestions(
 export async function requestSuggestionHistory(): Promise<SuggestionHistoryEntry[]> {
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/api/history`, { cache: "no-store" });
+    const token = process.env.NEXT_PUBLIC_HISTORY_TOKEN;
+    response = await fetch(`${baseUrl}/api/history`, {
+      cache: "no-store",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
   } catch {
     throw new Error("N\u00e3o foi poss\u00edvel conectar ao servi\u00e7o para carregar o hist\u00f3rico.");
   }

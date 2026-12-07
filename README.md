@@ -48,7 +48,7 @@ Resposta HTTP 200:
 ```mermaid
 flowchart LR
     U[Usuário] --> W[Next.js App Router]
-    W -->|POST, URL configurável| B[API Node.js]
+    W -->|POST, URL configurável| B[API Node.js / Vercel Function]
     B -->|chave no servidor| O[Gemini]
     O --> B
     B -->|falha| F[Mensagens locais]
@@ -58,7 +58,7 @@ flowchart LR
     W -->|GET /api/history| B
 ```
 
-O navegador chama a API diretamente. O backend libera por CORS apenas a origem configurada em `FRONTEND_ORIGIN`; a chave do Gemini nunca é enviada ao navegador. A interface separa formulário, estado da requisição e cliente HTTP em `web/src/components`, `web/src/hooks` e `web/src/lib`.
+O navegador chama a API diretamente. O backend libera por CORS apenas a origem configurada em `FRONTEND_ORIGIN`; a chave do Gemini nunca é enviada ao navegador. Em Vercel, `backend/api/[...path].ts` expõe os endpoints como uma função Node e `backend/vercel.json` fixa a região `gru1` próxima ao banco Neon em São Paulo. A interface separa formulário, estado da requisição e cliente HTTP em `web/src/components`, `web/src/hooks` e `web/src/lib`.
 
 ## Falhas e decisões
 
