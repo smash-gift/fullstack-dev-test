@@ -6,15 +6,22 @@ import { useSuggestions } from "@/hooks/use-suggestions";
 const occasions = ["Aniversário", "Casamento", "Agradecimento", "Formatura", "Nascimento", "Natal"];
 const relationships = ["Amigo(a)", "Colega", "Mãe", "Pai", "Parceiro(a)", "Irmão(ã)"];
 
-function EnvelopeIllustration() {
+function EnvelopeIllustration({ animated = false }: { animated?: boolean }) {
   return (
-    <svg className="envelope-illustration" viewBox="0 0 180 170" fill="none" aria-hidden="true">
-      <path d="M13 57v11M7.5 62.5h11M152 28v11M146.5 33.5h11" stroke="currentColor" strokeWidth="1.3" />
-      <path d="m151 121 3 4 3-4 3 4 3-4" stroke="currentColor" strokeWidth="1.2" />
+    <svg className={`envelope-illustration${animated ? " envelope-animated" : ""}`} viewBox="0 0 180 170" fill="none" aria-hidden="true">
+      <g className="envelope-sparkle envelope-sparkle-left" stroke="currentColor" strokeWidth="1.3">
+        <path d="M13 57v11M7.5 62.5h11" />
+      </g>
+      <g className="envelope-sparkle envelope-sparkle-right" stroke="currentColor" strokeWidth="1.3">
+        <path d="M152 28v11M146.5 33.5h11" />
+      </g>
+      <path className="envelope-sparkle envelope-sparkle-trail" d="m151 121 3 4 3-4 3 4 3-4" stroke="currentColor" strokeWidth="1.2" />
       <rect x="38" y="84" width="116" height="69" rx="2" fill="#DFB891" opacity=".48" />
-      <rect x="34" y="18" width="102" height="105" rx="2" fill="#FFF9EC" stroke="#DCAA83" />
-      <path d="M47 36h68M47 46h50M47 56h63" stroke="#DBA79E" strokeWidth="1" />
-      <path d="M84 75c-4.5-8-16-3-12 5 2 4 12 12 14 14s12-10 14-14c4-8-7.5-13-12-5l-2 3-2-3Z" fill="#A63E58" />
+      <rect className="envelope-letter" x="34" y="18" width="102" height="105" rx="2" fill="#FFF9EC" stroke="#DCAA83" />
+      <path className="envelope-write-line envelope-write-line-one" d="M47 36h68" stroke="#DBA79E" strokeWidth="1" />
+      <path className="envelope-write-line envelope-write-line-two" d="M47 46h50" stroke="#DBA79E" strokeWidth="1" />
+      <path className="envelope-write-line envelope-write-line-three" d="M47 56h63" stroke="#DBA79E" strokeWidth="1" />
+      <path className="envelope-heart" d="M84 75c-4.5-8-16-3-12 5 2 4 12 12 14 14s12-10 14-14c4-8-7.5-13-12-5l-2 3-2-3Z" fill="#A63E58" />
       <path d="M24 75 84 121l61-46v66H24V75Z" fill="#F6D9DB" stroke="#A9455E" strokeWidth="1.2" strokeLinejoin="round" />
       <path d="m24 141 51-41M145 141l-51-41M24 75l60 46 61-46" stroke="#A9455E" strokeWidth="1.2" />
       <circle cx="84.5" cy="121" r="9" fill="#A63E58" />
@@ -112,7 +119,7 @@ export function MessageSuggester() {
             )}
             {state.status === "loading" && (
               <div className="feedback-state" role="status">
-                <div className="loading-sparkle" aria-hidden="true">✳</div>
+                <EnvelopeIllustration animated />
                 <h2 id="results-title">Encontrando as palavras...</h2>
                 <p>Estamos preparando algumas sugestões para você.</p>
               </div>
