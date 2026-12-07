@@ -101,8 +101,7 @@ export function createApp(
     try {
       await historyStore.add(occasion, relationship, result);
     } catch {
-      sendJson(response, 500, { error: "Não foi possível salvar as mensagens no histórico." });
-      return;
+      console.warn("Failed to persist suggestion history");
     }
     sendJson(response, 200, result);
   });
