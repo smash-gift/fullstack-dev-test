@@ -31,3 +31,22 @@ test("requestSuggestionHistory validates payload and auth errors", async () => {
   assert.equal(history.length, 1);
   assert.equal(history[0].message, "Oi");
 });
+
+
+test("requestSuggestionHistory sends bearer token when configured", async () => {
+  const original = process.env.NEXT_PUBLIC_HISTORY_TOKEN;
+  process.env.NEXT_PUBLIC_HISTORY_TOKEN = "secret";
+  let auth = "";
+  globalThis.fetch = async (_input, init) => {
+    const headers = new Headers(init?.headers);
+    auth = headers.get("Authorization") || "";
+    return new Response(JSON.stringify({ history: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    await requestSuggestionHistory();
+    assert.equal(auth, "Bearer secret");
+  } finally {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_HISTORY_TOKEN;
+    else process.env.NEXT_PUBLIC_HISTORY_TOKEN = original;
+  }
+});
