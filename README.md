@@ -1,4 +1,4 @@
-# Palavra Certa
+# MensagerIA
 
 Sugestor de mensagens curtas para cartões de presente. A página Next.js recebe a ocasião e a relação com a pessoa presenteada; uma API Node.js separada solicita 2 ou 3 sugestões à OpenAI. Se a geração falhar, a API oferece mensagens locais seguras.
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Palavra Certa | Mensagens para presentear",
+  title: "MensagerIA | Mensagens para presentear",
   description: "Encontre palavras para acompanhar um presente especial.",
 };
 

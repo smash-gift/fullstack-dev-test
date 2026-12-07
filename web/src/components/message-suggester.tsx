@@ -22,9 +22,9 @@ export function MessageSuggester() {
   return (
     <main className="page-shell">
       <header className="site-header">
-        <div className="brand" aria-label="Palavra Certa">
+        <div className="brand" aria-label="MensagerIA">
           <span className="brand-icon" aria-hidden="true">✳</span>
-          <span>palavra<span className="brand-accent">certa</span></span>
+          <span>Mensager<span className="brand-accent">IA</span></span>
         </div>
         <span className="header-note">Uma mensagem que combina com o momento</span>
       </header>
@@ -128,7 +128,7 @@ export function MessageSuggester() {
           <div className="results-footer"><span>✦</span> FEITO COM CARINHO, PARA SER ESCRITO À MÃO</div>
         </section>
       </div>
-      <footer className="site-footer"><span>Pequenos gestos. Grandes sentimentos.</span><span>PALAVRA CERTA © 2026</span></footer>
+      <footer className="site-footer"><span>Pequenos gestos. Grandes sentimentos.</span><span>MENSAGERIA © 2026</span></footer>
     </main>
   );
 }
