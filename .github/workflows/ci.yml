@@ -1,0 +1,37 @@
+﻿name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Backend install
+        working-directory: backend
+        run: npm ci
+      - name: Backend lint
+        working-directory: backend
+        run: npm run lint
+      - name: Backend test
+        working-directory: backend
+        run: npm test
+      - name: Backend build
+        working-directory: backend
+        run: npm run build
+      - name: Web install
+        working-directory: web
+        run: npm ci
+      - name: Web lint
+        working-directory: web
+        run: npm run lint
+      - name: Web test
+        working-directory: web
+        run: npm test
+      - name: Web build
+        working-directory: web
+        run: npm run build
