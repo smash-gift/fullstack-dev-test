@@ -11,7 +11,7 @@ Este repositório implementa um gerador simples de mensagens para cartões de pr
 ## Regras de trabalho
 
 - Mantenha o backend como serviço separado. A chave do Gemini deve existir apenas no ambiente do backend; nunca use `NEXT_PUBLIC_` para segredos.
-- Preserve o contrato `POST /api/suggestions` descrito na documentação. Se precisar alterá-lo, atualize backend, web, testes e documentação no mesmo trabalho.
+- Preserve os contratos `POST /api/suggestions` e `GET /api/history` descritos na documentação. Se precisar alterá-los, atualize backend, web, testes e documentação no mesmo trabalho.
 - Responda a falhas do provedor com mensagens de fallback seguras; não exponha respostas brutas, chaves, prompts ou rastros de erro ao navegador.
 - Prefira soluções pequenas e legíveis. Não adicione infraestrutura, banco de dados ou autenticação sem necessidade demonstrada pelo desafio.
 - Teste ao menos a validação e o fallback do backend e execute build/typecheck dos dois projetos antes de concluir.

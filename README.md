@@ -25,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-Abra **http://localhost:3000**. O fluxo inicial de Aniversário + Amigo(a) já está preenchido. A API escuta em **http://localhost:4000**. Para mudar o endereço da API, defina `NEXT_PUBLIC_API_BASE_URL` em `web/.env.local` antes de iniciar o Next.js. Se mudar a origem do frontend, ajuste `FRONTEND_ORIGIN` em `backend/.env` para a mesma origem. `PORT` e `GEMINI_MODEL` também são configuráveis no backend; o modelo padrão é `gemini-3.5-flash-lite`.
+Abra **http://localhost:3000**. O fluxo inicial de Aniversário + Amigo(a) já está preenchido. A API escuta em **http://localhost:4000**. Para mudar o endereço da API, defina `NEXT_PUBLIC_API_BASE_URL` em `web/.env.local` antes de iniciar o Next.js. Se mudar a origem do frontend, ajuste `FRONTEND_ORIGIN` em `backend/.env` para a mesma origem. `PORT` e `GEMINI_MODEL` também são configuráveis no backend; o modelo padrão é `gemini-3.5-flash-lite` e o histórico fica em `backend/data/history.json`.
 
 ## Contrato da API
 
@@ -43,6 +43,8 @@ Resposta HTTP 200:
 
 `suggestions` tem 2 ou 3 textos. `source` vale `llm` para geração aceita ou `fallback` para mensagens locais. Campos vazios, com caracteres de controle ou com mais de 60 caracteres recebem HTTP 400; JSON inválido ou muito grande também recebe 400. O backend responde 415 para outro tipo de conteúdo e 405 para outro método.
 
+`GET /api/history` retorna `{ "history": [...] }` com até 30 mensagens individuais, da mais nova para a mais antiga. Cada registro contém `id`, `occasion`, `relationship`, `message`, `source` e `createdAt`. A gravação acontece no backend após cada resposta de sugestões, inclusive fallback.
+
 ```mermaid
 flowchart LR
     U[Usuário] --> W[Next.js App Router]
@@ -52,6 +54,8 @@ flowchart LR
     B -->|falha| F[Mensagens locais]
     F --> B
     B -->|suggestions + source| W
+    B -->|grava e lê| H[(Histórico no backend)]
+    W -->|GET /api/history| B
 ```
 
 O navegador chama a API diretamente. O backend libera por CORS apenas a origem configurada em `FRONTEND_ORIGIN`; a chave do Gemini nunca é enviada ao navegador. A interface separa formulário, estado da requisição e cliente HTTP em `web/src/components`, `web/src/hooks` e `web/src/lib`.
@@ -61,7 +65,7 @@ O navegador chama a API diretamente. O backend libera por CORS apenas a origem c
 - A API usa prazo de 8 segundos para o Gemini. Ausência de chave, timeout, erro de rede, HTTP não bem-sucedido ou resposta fora do formato esperado resultam em HTTP 200 com `source: "fallback"`. O cliente não recebe erros brutos do provedor. A interface identifica quando mostra sugestões locais.
 - Erro de conexão entre navegador e backend é mostrado na página com opção de tentar novamente.
 - Não há rate limiting nem cache neste teste. Para produção, aplicar limite por usuário/IP na borda, monitorar custo e taxa de fallback, limitar tokens por resposta e adicionar cache com TTL para pares normalizados de ocasião e relação. O modelo único e as mensagens curtas reduzem o custo desta demonstração.
-- O botão **Veja o que já escrevi** faz o histórico deslizar sobre as sugestões atuais. As últimas 20 gerações ficam salvas apenas no `localStorage` deste navegador. Cada registro guarda ocasião, relação, data e sugestões, inclusive as de fallback. O backend não armazena esses dados e não exige autenticação. Antes de expor a API publicamente, seriam necessárias medidas contra abuso. Os campos são enviados ao provedor somente para gerar a resposta; evite dados pessoais sensíveis.
+- O botão **Veja o que já escrevi** busca as últimas 30 mensagens individuais no histórico compartilhado do backend e o faz deslizar sobre as sugestões atuais. O arquivo local do backend persiste após reinícios e é compartilhado por clientes conectados à mesma instância. Não há sincronização entre múltiplas instâncias ou máquinas; para uma implantação distribuída, seria necessário um banco compartilhado, como Firestore. Não há autenticação: quem acessa a API pode consultar o histórico. Antes de expô-la publicamente, seriam necessárias medidas de privacidade e contra abuso. Evite dados pessoais sensíveis.
 
 Mais detalhes estão em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). O plano dos commits locais está em [docs/COMMITS.md](docs/COMMITS.md), e [AGENTS.md](AGENTS.md) registra as instruções dos papéis.
 

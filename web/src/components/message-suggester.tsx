@@ -29,7 +29,12 @@ export function MessageSuggester() {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copyErrorIndex, setCopyErrorIndex] = useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const { state, history, generate } = useSuggestions();
+  const { state, history, historyStatus, historyError, loadHistory, generate } = useSuggestions();
+
+  function toggleHistory() {
+    if (!historyOpen) void loadHistory();
+    setHistoryOpen((open) => !open);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,15 +152,22 @@ export function MessageSuggester() {
               type="button"
               aria-expanded={historyOpen}
               aria-controls="message-history"
-              onClick={() => setHistoryOpen((open) => !open)}
+              onClick={toggleHistory}
             >
               <span aria-hidden="true">✦</span>
               {historyOpen ? "Ocultar histórico" : "Veja o que já escrevi"}
               <span className="history-toggle-arrow" aria-hidden="true">{historyOpen ? "↑" : "↓"}</span>
             </button>
               <div id="message-history" className="history-content" tabIndex={historyOpen ? 0 : -1} aria-label="Histórico de mensagens" aria-hidden={!historyOpen}>
-                {history.length === 0 ? (
-                  <p className="history-empty">Suas mensagens aparecerão aqui depois da primeira geração.</p>
+                {historyStatus === "loading" ? (
+                  <p className="history-empty" role="status">Carregando histórico...</p>
+                ) : historyStatus === "error" ? (
+                  <div className="history-feedback" role="alert">
+                    <p>{historyError}</p>
+                    <button type="button" onClick={() => void loadHistory()}>Tentar novamente</button>
+                  </div>
+                ) : history.length === 0 ? (
+                  <p className="history-empty">Ainda não há mensagens no histórico compartilhado.</p>
                 ) : (
                   <ol className="history-list">
                     {history.map((entry) => (
@@ -164,9 +176,7 @@ export function MessageSuggester() {
                           <strong>{entry.occasion} · {entry.relationship}</strong>
                           <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</time>
                         </div>
-                        <ol className="history-messages">
-                          {entry.suggestions.map((message, index) => <li key={`${entry.id}-${index}`}>{message}</li>)}
-                        </ol>
+                        <p className="history-message">{entry.message}</p>
                       </li>
                     ))}
                   </ol>

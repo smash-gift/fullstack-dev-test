@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { requestSuggestions, type SuggestionsResponse } from "@/lib/suggestions-api";
-import { addSuggestionHistoryEntry, readSuggestionHistory, saveSuggestionHistory, type SuggestionHistoryEntry } from "@/lib/suggestion-history";
+import { requestSuggestionHistory, requestSuggestions, type SuggestionHistoryEntry, type SuggestionsResponse } from "@/lib/suggestions-api";
 
 type RequestState =
   | { status: "idle" }
@@ -13,17 +12,23 @@ type RequestState =
 export function useSuggestions() {
   const [state, setState] = useState<RequestState>({ status: "idle" });
   const [history, setHistory] = useState<SuggestionHistoryEntry[]>([]);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyStatus, setHistoryStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [historyError, setHistoryError] = useState("");
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
-  useEffect(() => {
-    setHistory(readSuggestionHistory());
-    setHistoryLoaded(true);
-  }, []);
-  useEffect(() => {
-    if (historyLoaded) saveSuggestionHistory(history);
-  }, [history, historyLoaded]);
+
+  async function loadHistory() {
+    setHistoryStatus("loading");
+    try {
+      setHistory(await requestSuggestionHistory());
+      setHistoryStatus("success");
+      setHistoryError("");
+    } catch (error) {
+      setHistoryStatus("error");
+      setHistoryError(error instanceof Error ? error.message : "Não foi possível carregar o histórico.");
+    }
+  }
 
   async function generate(occasion: string, relationship: string) {
     controller.current?.abort();
@@ -36,7 +41,6 @@ export function useSuggestions() {
       const result = await requestSuggestions({ occasion, relationship }, nextController.signal);
       if (controller.current === nextController) {
         setState({ status: "success", result });
-        setHistory((current) => addSuggestionHistoryEntry(current, occasion, relationship, result));
       }
     } catch (error) {
       if (controller.current === nextController) {
@@ -51,5 +55,5 @@ export function useSuggestions() {
     }
   }
 
-  return { state, history, generate };
+  return { state, history, historyStatus, historyError, loadHistory, generate };
 }

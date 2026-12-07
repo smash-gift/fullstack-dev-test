@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Uma página recebe a ocasião e o vínculo com a pessoa presenteada. Um serviço Node.js separado pede ao Gemini duas ou três mensagens curtas para um cartão. Caso a geração falhe, a API devolve sugestões locais seguras. O navegador guarda localmente as últimas gerações; não há banco, login nem implantação neste teste.
+Uma página recebe a ocasião e o vínculo com a pessoa presenteada. Um serviço Node.js separado pede ao Gemini duas ou três mensagens curtas para um cartão. Caso a geração falhe, a API devolve sugestões locais seguras. O backend guarda as últimas gerações em arquivo e as compartilha com os clientes conectados a ele; não há login nem implantação neste teste.
 
 ```mermaid
 flowchart LR
@@ -13,6 +13,8 @@ flowchart LR
     B -->|falha do provedor| F[Fallback local]
     F --> B
     B -->|suggestions + source| W
+    B -->|grava e lê| H[(Arquivo de histórico)]
+    W -->|GET /api/history| B
 ```
 
 ## Contrato HTTP
@@ -31,19 +33,21 @@ Resposta bem-sucedida, inclusive quando o modelo falha:
 
 `source` vale `llm` quando a saída foi aceita ou `fallback` quando a API usou textos locais. `suggestions` contém duas ou três mensagens curtas. Entradas vazias ou fora dos limites definidos no backend recebem `400` com uma mensagem de validação. Falhas do Gemini não propagam detalhes internos ao cliente.
 
+`GET /api/history` retorna `{ "history": [...] }` com até 30 mensagens individuais, em ordem decrescente de criação. Cada registro contém uma mensagem, ocasião, relação, origem e data. A resposta não é armazenada em cache pelo navegador.
+
 ## Fronteiras e fluxo
 
 1. O componente de formulário guarda os campos e o estado de carregamento/erro. Um cliente HTTP próprio faz a chamada; a URL vem de `NEXT_PUBLIC_API_BASE_URL` (padrão `http://localhost:4000`).
 2. O backend valida as duas entradas, constrói um pedido restrito a mensagens curtas e chama um único modelo do Gemini com prazo máximo.
 3. O backend verifica a resposta antes de enviá-la. Timeout, erro HTTP do provedor ou saída inválida acionam o fallback. O navegador recebe apenas o contrato público.
-4. A interface mostra as mensagens e identifica quando elas vieram do fallback. Cada resposta bem-sucedida entra no histórico local, acessível no rodapé do cartão. Erros de rede ou validação exibem feedback legível e permitem tentar novamente.
+4. A interface mostra as mensagens e identifica quando elas vieram do fallback. O backend salva cada geração e expõe `GET /api/history`; o botão no rodapé do cartão carrega esse histórico. Erros de rede ou validação exibem feedback legível e permitem tentar novamente.
 
 ## Decisões e limites
 
 - **Chamada direta do navegador:** atende ao requisito com poucos componentes. O backend precisa permitir a origem local da aplicação via CORS. A chave do Gemini permanece exclusivamente no processo do backend.
 - **Fallback determinístico:** mantém a função principal disponível em desenvolvimento sem chave e durante indisponibilidade do modelo; as sugestões podem ser menos personalizadas.
-- **Histórico local, sem cache ou banco:** as últimas 20 gerações ficam no `localStorage` do navegador, sem sincronização entre dispositivos. Esse armazenamento serve apenas para consulta do usuário e não evita chamadas ao modelo. Em produção, um cache com TTL para combinações normalizadas de ocasião/vínculo reduziria chamadas repetidas. Limites de tokens e um modelo econômico controlariam custo.
+- **Histórico no backend, sem cache:** as últimas 30 mensagens individuais ficam em `backend/data/history.json`, sem dependência de banco para esta instância única. Clientes conectados a ela veem o mesmo histórico, inclusive após reinício. Múltiplas instâncias exigiriam um armazenamento compartilhado. O histórico não evita chamadas ao modelo; em produção, um cache com TTL para combinações normalizadas de ocasião/vínculo reduziria chamadas repetidas.
 - **Sem rate limiting neste protótipo:** em produção, aplicar limite por usuário/IP na borda e observar custo, latência e taxa de fallback. Autenticação e proteção contra abuso seriam necessárias antes de expor a API publicamente.
-- **Privacidade:** os campos são enviados ao provedor para geração e ficam, junto às sugestões, no histórico deste navegador. Não incluir dados pessoais sensíveis e não registrar conteúdo dos prompts no servidor por padrão.
+- **Privacidade:** ocasião, relação e sugestões ficam no histórico compartilhado do backend e podem ser lidas por qualquer cliente com acesso à API. Não incluir dados pessoais sensíveis. Autenticação e controle de acesso seriam necessários antes de uma exposição pública.
 
 O `README.md` contém os comandos de execução e os detalhes efetivos da implementação.

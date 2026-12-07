@@ -171,12 +171,14 @@ h1 em { color: var(--berry); font-style: normal; }
 .history-toggle-arrow { position: absolute; right: 20px; font-size: 16px; font-weight: 400; }
 .history-content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px clamp(14px, 2.5vw, 29px) 20px; border-top: 1px solid #ddb48f; background: var(--cream); }
 .history-empty { margin: 0; font-size: 11px; line-height: 1.6; text-align: center; }
+.history-feedback { color: var(--berry); font-size: 11px; line-height: 1.5; text-align: center; }
+.history-feedback p { margin-bottom: 10px; }
+.history-feedback button { padding: 7px 11px; border: 1px solid var(--berry); color: var(--berry); background: transparent; font-size: 11px; }
 .history-list { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
 .history-entry { min-width: 0; padding: 12px 14px; border: 1px dashed #cd9c80; background: #fff9e9; }
 .history-entry-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; color: var(--berry); font-size: 10px; }
 .history-entry-heading time { color: #71554c; font-size: 9px; }
-.history-messages { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 21px; font-family: "Caveat", "Segoe Print", cursive; font-size: 21px; line-height: 1.1; }
-.history-messages li { padding-left: 2px; overflow-wrap: anywhere; }
+.history-message { margin: 10px 0 0; font-family: "Caveat", "Segoe Print", cursive; font-size: 21px; line-height: 1.1; overflow-wrap: anywhere; }
 .site-footer { display: flex; justify-content: space-between; gap: 12px; padding: 10px 5px 0; color: #6e4b40; font-size: 10px; }
 .site-footer span:last-child { letter-spacing: .12em; }
 

@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createMemoryHistoryStore, type HistoryStore } from "./history.js";
 import type { SuggestionProvider } from "./suggestions.js";
 import { createSuggestionService } from "./suggestions.js";
 
@@ -35,6 +36,7 @@ function validInput(value: unknown): value is Input {
 export function createApp(
   provider: SuggestionProvider,
   allowedOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:3000",
+  historyStore: HistoryStore = createMemoryHistoryStore(),
 ) {
   const suggest = createSuggestionService(provider);
   return createServer(async (request, response) => {
@@ -42,17 +44,31 @@ export function createApp(
     if (origin === allowedOrigin) {
       response.setHeader("Access-Control-Allow-Origin", origin);
       response.setHeader("Vary", "Origin");
-      response.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+      response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       response.setHeader("Access-Control-Allow-Headers", "Content-Type");
     }
 
-    if (request.url !== "/api/suggestions") {
+    if (request.url !== "/api/suggestions" && request.url !== "/api/history") {
       sendJson(response, 404, { error: "Rota não encontrada." });
       return;
     }
     if (request.method === "OPTIONS") {
       response.writeHead(origin === allowedOrigin ? 204 : 403);
       response.end();
+      return;
+    }
+    if (request.url === "/api/history") {
+      if (request.method !== "GET") {
+        response.setHeader("Allow", "GET, OPTIONS");
+        sendJson(response, 405, { error: "Método não permitido." });
+        return;
+      }
+      try {
+        response.setHeader("Cache-Control", "no-store");
+        sendJson(response, 200, { history: await historyStore.list() });
+      } catch {
+        sendJson(response, 500, { error: "Não foi possível carregar o histórico." });
+      }
       return;
     }
     if (request.method !== "POST") {
@@ -79,7 +95,15 @@ export function createApp(
       return;
     }
 
-    const result = await suggest(input.occasion.trim(), input.relationship.trim());
+    const occasion = input.occasion.trim();
+    const relationship = input.relationship.trim();
+    const result = await suggest(occasion, relationship);
+    try {
+      await historyStore.add(occasion, relationship, result);
+    } catch {
+      sendJson(response, 500, { error: "Não foi possível salvar as mensagens no histórico." });
+      return;
+    }
     sendJson(response, 200, result);
   });
 }

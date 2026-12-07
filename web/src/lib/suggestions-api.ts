@@ -10,6 +10,13 @@ export type SuggestionInput = {
   relationship: string;
 };
 
+export type SuggestionHistoryEntry = SuggestionInput & {
+  id: string;
+  message: string;
+  source: SuggestionSource;
+  createdAt: string;
+};
+
 const baseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000").replace(/\/$/, "");
 
 export async function requestSuggestions(
@@ -51,6 +58,41 @@ export async function requestSuggestions(
   }
 
   return data;
+}
+
+export async function requestSuggestionHistory(): Promise<SuggestionHistoryEntry[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/api/history`, { cache: "no-store" });
+  } catch {
+    throw new Error("Não foi possível conectar ao serviço para carregar o histórico.");
+  }
+  if (!response.ok) {
+    throw new Error("Não foi possível carregar o histórico agora. Tente novamente.");
+  }
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("O serviço retornou um histórico inesperado.");
+  }
+  if (!data || typeof data !== "object" || !("history" in data) || !Array.isArray(data.history) ||
+      !data.history.every(isHistoryEntry)) {
+    throw new Error("O serviço retornou um histórico inesperado.");
+  }
+  return data.history;
+}
+
+function isHistoryEntry(value: unknown): value is SuggestionHistoryEntry {
+  if (!value || typeof value !== "object") return false;
+  const entry = value as Partial<SuggestionHistoryEntry>;
+  return typeof entry.id === "string" &&
+    typeof entry.occasion === "string" &&
+    typeof entry.relationship === "string" &&
+    typeof entry.createdAt === "string" &&
+    !Number.isNaN(Date.parse(entry.createdAt)) &&
+    typeof entry.message === "string" && entry.message.trim().length > 0 &&
+    (entry.source === "llm" || entry.source === "fallback");
 }
 
 function isSuggestionsResponse(value: unknown): value is SuggestionsResponse {

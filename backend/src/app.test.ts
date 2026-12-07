@@ -43,3 +43,18 @@ test("rejects invalid input before calling the LLM", async () => {
   });
   assert.equal(response.status, 400);
 });
+
+test("shares generated messages through the history endpoint", async () => {
+  const created = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ occasion: "Formatura", relationship: "Colega" }),
+  });
+  assert.equal(created.status, 200);
+  const response = await fetch(url.replace("/api/suggestions", "/api/history"));
+  const body = (await response.json()) as { history: Array<{ occasion: string; message: string }> };
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.ok(body.history.some((item) => item.occasion === "Formatura" && item.message.length > 0));
+});
