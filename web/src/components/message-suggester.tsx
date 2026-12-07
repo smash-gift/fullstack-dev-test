@@ -36,6 +36,7 @@ export function MessageSuggester() {
     const cleanOccasion = occasion.trim();
     const cleanRelationship = relationship.trim();
     if (!cleanOccasion || !cleanRelationship) return;
+    setHistoryOpen(false);
     setCopiedIndex(null);
     setCopyErrorIndex(null);
     void generate(cleanOccasion, cleanRelationship);
@@ -93,9 +94,10 @@ export function MessageSuggester() {
           </form>
         </div>
 
-        <section className="results-panel paper-card" aria-labelledby="results-title" aria-live="polite">
+        <div className="results-wrap">
+        <section className={`results-panel paper-card${historyOpen ? " history-open" : ""}${state.status === "success" ? " has-suggestions" : ""}`} aria-labelledby="results-title" aria-live="polite">
           <div className="results-topline"><span>SEU CARTÃO, NOSSAS MENSAGENS</span><span className="topline-star" aria-hidden="true">✳</span></div>
-          <div className="results-content">
+          <div className="results-content" inert={historyOpen} aria-hidden={historyOpen}>
             {state.status === "idle" && (
               <div className="empty-state">
                 <EnvelopeIllustration />
@@ -151,8 +153,7 @@ export function MessageSuggester() {
               {historyOpen ? "Ocultar histórico" : "Veja o que já escrevi"}
               <span className="history-toggle-arrow" aria-hidden="true">{historyOpen ? "↑" : "↓"}</span>
             </button>
-            {historyOpen && (
-              <div id="message-history" className="history-content" tabIndex={0} aria-label="Histórico de mensagens">
+              <div id="message-history" className="history-content" tabIndex={historyOpen ? 0 : -1} aria-label="Histórico de mensagens" aria-hidden={!historyOpen}>
                 {history.length === 0 ? (
                   <p className="history-empty">Suas mensagens aparecerão aqui depois da primeira geração.</p>
                 ) : (
@@ -171,9 +172,9 @@ export function MessageSuggester() {
                   </ol>
                 )}
               </div>
-            )}
           </div>
         </section>
+        </div>
       </div>
       <footer className="site-footer"><span>Pequenos gestos. Grandes sentimentos.</span><span>MENSAGERIA © 2026</span></footer>
     </main>
