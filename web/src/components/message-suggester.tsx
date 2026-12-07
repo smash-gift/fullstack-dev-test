@@ -6,9 +6,28 @@ import { useSuggestions } from "@/hooks/use-suggestions";
 const occasions = ["Aniversário", "Casamento", "Agradecimento", "Formatura", "Nascimento", "Natal"];
 const relationships = ["Amigo(a)", "Colega", "Mãe", "Pai", "Parceiro(a)", "Irmão(ã)"];
 
+function EnvelopeIllustration() {
+  return (
+    <svg className="envelope-illustration" viewBox="0 0 180 170" fill="none" aria-hidden="true">
+      <path d="M13 57v11M7.5 62.5h11M152 28v11M146.5 33.5h11" stroke="currentColor" strokeWidth="1.3" />
+      <path d="m151 121 3 4 3-4 3 4 3-4" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="38" y="84" width="116" height="69" rx="2" fill="#DFB891" opacity=".48" />
+      <rect x="34" y="18" width="102" height="105" rx="2" fill="#FFF9EC" stroke="#DCAA83" />
+      <path d="M47 36h68M47 46h50M47 56h63" stroke="#DBA79E" strokeWidth="1" />
+      <path d="M84 75c-4.5-8-16-3-12 5 2 4 12 12 14 14s12-10 14-14c4-8-7.5-13-12-5l-2 3-2-3Z" fill="#A63E58" />
+      <path d="M24 75 84 121l61-46v66H24V75Z" fill="#F6D9DB" stroke="#A9455E" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="m24 141 51-41M145 141l-51-41M24 75l60 46 61-46" stroke="#A9455E" strokeWidth="1.2" />
+      <circle cx="84.5" cy="121" r="9" fill="#A63E58" />
+      <path d="M84.5 116v10m-5-5h10" stroke="#FFF3DF" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 export function MessageSuggester() {
   const [occasion, setOccasion] = useState("Aniversário");
   const [relationship, setRelationship] = useState("Amigo(a)");
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [copyErrorIndex, setCopyErrorIndex] = useState<number | null>(null);
   const { state, generate } = useSuggestions();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -16,7 +35,20 @@ export function MessageSuggester() {
     const cleanOccasion = occasion.trim();
     const cleanRelationship = relationship.trim();
     if (!cleanOccasion || !cleanRelationship) return;
+    setCopiedIndex(null);
+    setCopyErrorIndex(null);
     void generate(cleanOccasion, cleanRelationship);
+  }
+
+  async function copySuggestion(message: string, index: number) {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopiedIndex(index);
+      setCopyErrorIndex(null);
+    } catch {
+      setCopiedIndex(null);
+      setCopyErrorIndex(index);
+    }
   }
 
   return (
@@ -26,49 +58,29 @@ export function MessageSuggester() {
           <span className="brand-icon" aria-hidden="true">✳</span>
           <span>Mensager<span className="brand-accent">IA</span></span>
         </div>
-        <span className="header-note">Uma mensagem que combina com o momento</span>
+        <span className="header-note">Uma mensagem que combina com o momento.</span>
       </header>
 
       <div className="content-grid">
-        <section className="intro-panel" aria-labelledby="page-title">
-          <div className="eyebrow"><span className="eyebrow-dot" /> PRESENTES COM SIGNIFICADO</div>
-          <h1 id="page-title">O presente é especial.<br /><em>As palavras também.</em></h1>
-          <p className="intro-copy">Encontre a mensagem ideal para acompanhar seu cartão. Conte a ocasião e para quem é o presente; a gente ajuda com as palavras.</p>
+        <div className="left-stack">
+          <section className="intro-panel paper-card" aria-labelledby="page-title">
+            <div className="eyebrow"><span aria-hidden="true">✦</span> PRESENTES COM SIGNIFICADO</div>
+            <h1 id="page-title">O presente é<br />especial.<br /><em>As Mensagens<br />também.</em></h1>
+            <p className="intro-copy">Encontre a mensagem ideal para acompanhar seu cartão. Conte a ocasião e para quem é o presente; a gente ajuda com as palavras.</p>
+          </section>
 
-          <form className="message-form" onSubmit={submit}>
+          <form className="message-form paper-card" onSubmit={submit}>
             <div className="field-group">
               <label htmlFor="occasion">Qual é a ocasião?</label>
               <p className="field-hint">Escolha uma sugestão ou escreva a sua.</p>
-              <input
-                id="occasion"
-                name="occasion"
-                type="text"
-                list="occasion-options"
-                value={occasion}
-                onChange={(event) => setOccasion(event.target.value)}
-                maxLength={60}
-                required
-                placeholder="Ex.: Aniversário"
-                autoComplete="off"
-              />
+              <input id="occasion" name="occasion" type="text" list="occasion-options" value={occasion} onChange={(event) => setOccasion(event.target.value)} maxLength={60} required placeholder="Ex.: Aniversário" autoComplete="off" />
               <datalist id="occasion-options">{occasions.map((item) => <option value={item} key={item} />)}</datalist>
             </div>
 
             <div className="field-group">
               <label htmlFor="relationship">Para quem é o presente?</label>
               <p className="field-hint">Qual é a relação entre vocês?</p>
-              <input
-                id="relationship"
-                name="relationship"
-                type="text"
-                list="relationship-options"
-                value={relationship}
-                onChange={(event) => setRelationship(event.target.value)}
-                maxLength={60}
-                required
-                placeholder="Ex.: Amigo(a)"
-                autoComplete="off"
-              />
+              <input id="relationship" name="relationship" type="text" list="relationship-options" value={relationship} onChange={(event) => setRelationship(event.target.value)} maxLength={60} required placeholder="Ex.: Amigo(a)" autoComplete="off" />
               <datalist id="relationship-options">{relationships.map((item) => <option value={item} key={item} />)}</datalist>
             </div>
 
@@ -77,17 +89,16 @@ export function MessageSuggester() {
               {state.status === "loading" ? "Criando mensagens..." : "Criar mensagens"}
               {state.status !== "loading" && <span className="button-arrow" aria-hidden="true">↗</span>}
             </button>
-            <p className="form-footnote">Mensagens curtas, prontas para inspirar seu cartão.</p>
           </form>
-        </section>
+        </div>
 
-        <section className="results-panel" aria-labelledby="results-title" aria-live="polite">
-          <div className="results-topline"><span>SEU CARTÃO, SUAS PALAVRAS</span><span className="topline-star" aria-hidden="true">✳</span></div>
+        <section className="results-panel paper-card" aria-labelledby="results-title" aria-live="polite">
+          <div className="results-topline"><span>SEU CARTÃO, NOSSAS MENSAGENS</span><span className="topline-star" aria-hidden="true">✳</span></div>
           <div className="results-content">
             {state.status === "idle" && (
               <div className="empty-state">
-                <div className="envelope-illustration" aria-hidden="true"><span>✦</span></div>
-                <h2 id="results-title">A inspiração começa aqui.</h2>
+                <EnvelopeIllustration />
+                <h2 id="results-title">A inspiração começa<br />aqui.</h2>
                 <p>Preencha os campos ao lado e descubra ideias para deixar seu presente ainda mais pessoal.</p>
               </div>
             )}
@@ -108,14 +119,16 @@ export function MessageSuggester() {
             )}
             {state.status === "success" && (
               <div className="suggestions-state">
-                <span className="result-kicker">FEITO PARA VOCÊ</span>
-                <h2 id="results-title">Escolha a que toca o coração.</h2>
-                <p className="result-subtitle">Aqui estão algumas ideias para o seu cartão:</p>
+                <h2 id="results-title">Mensagens para alguém<br />especial.</h2>
+                <p className="result-subtitle">{state.result.suggestions.length} sugestões para o seu cartão.</p>
                 <ol className="suggestions-list">
                   {state.result.suggestions.map((suggestion, index) => (
                     <li key={`${index}-${suggestion}`}>
-                      <span className="suggestion-number">0{index + 1}</span>
+                      <div className="suggestion-heading"><span>0{index + 1} · {index === 0 ? "CARINHOSA" : index === 1 ? "INSPIRADORA" : "DESCONTRAÍDA"}</span><span className="suggestion-heart" aria-hidden="true">♡</span></div>
                       <p>{suggestion}</p>
+                      <button className="copy-button" type="button" onClick={() => void copySuggestion(suggestion, index)}>
+                        {copiedIndex === index ? "Copiada!" : copyErrorIndex === index ? "Não foi possível copiar" : "Copiar mensagem"}
+                      </button>
                     </li>
                   ))}
                 </ol>
@@ -125,7 +138,6 @@ export function MessageSuggester() {
               </div>
             )}
           </div>
-          <div className="results-footer"><span>✦</span> FEITO COM CARINHO, PARA SER ESCRITO À MÃO</div>
         </section>
       </div>
       <footer className="site-footer"><span>Pequenos gestos. Grandes sentimentos.</span><span>MENSAGERIA © 2026</span></footer>
