@@ -1,5 +1,7 @@
 # MensagerIA
 
+![Screenshot da aplicação](./assets/screenshot.png)
+
 Sugestor de mensagens curtas para cartões de presente. A página Next.js recebe a ocasião e a relação com a pessoa presenteada; uma API Node.js separada solicita 2 ou 3 sugestões ao Gemini. Se a geração falhar, a API oferece mensagens locais seguras.
 
 ## Executar localmente
