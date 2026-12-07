@@ -12,7 +12,7 @@ flowchart LR
 | Ordem | Escopo | Evidência esperada |
 | --- | --- | --- |
 | 1 | `AGENTS.md`, `docs/` | Contrato e responsabilidades claros. |
-| 2 | `backend/` | API responde com 2–3 mensagens; teste cobre falha da OpenAI. |
+| 2 | `backend/` | API responde com 2–3 mensagens; teste cobre falha do provedor de IA. |
 | 3 | `web/` | Formulário responsivo exibe carregamento, resultado, fallback e erro. |
 | 4 | `README.md` e ajustes de integração | Instruções reproduzíveis; testes e builds concluídos. |
 
