@@ -577,6 +577,10 @@ docker compose --profile e2e up --abort-on-container-exit
 - Timeout calibration with an eval script.
 - Moving the fallback catalog to Firestore.
 
+### Known limitations
+
+- Without a trusted proxy in front of `web`, a client can spoof `X-Forwarded-For` and bypass the per-IP rate limit (§10). In production the edge or load balancer overwrites the header, and the backend trusts only that hop.
+
 ---
 
 ## 16. Definition of done
