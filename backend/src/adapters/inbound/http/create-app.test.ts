@@ -1,5 +1,7 @@
+import { ErrorResponseSchema } from "@gift/contracts";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
+import type { GenerateSuggestions } from "../../../application/generate-suggestions.js";
 import type { Logger } from "../../../application/ports/logger.js";
 import { createApp, type AppDeps } from "./create-app.js";
 
@@ -13,6 +15,8 @@ function build(overrides: Partial<AppDeps> = {}) {
   const deps: AppDeps = {
     logger: fakeLogger(),
     checkRedis: async () => true,
+    generateSuggestions: vi.fn<GenerateSuggestions>(),
+    rateLimit: { limitPerMinute: 10 },
     ...overrides,
   };
   return { app: createApp(deps), deps };
@@ -65,11 +69,12 @@ describe("request id", () => {
     expect(res.headers["x-request-id"]).toMatch(UUID_RE);
   });
 
-  it("sets X-Request-Id on unknown routes too", async () => {
+  it("sets X-Request-Id on unknown routes too, with a contract-shaped error body", async () => {
     const { app } = build();
     const res = await request(app).get("/nope");
     expect(res.status).toBe(404);
     expect(res.headers["x-request-id"]).toMatch(UUID_RE);
+    expect(ErrorResponseSchema.parse(res.body).requestId).toBe(res.headers["x-request-id"]);
   });
 });
 
