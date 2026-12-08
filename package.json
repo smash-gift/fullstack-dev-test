@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "test": "npm run build:contracts && vitest run",
     "test:e2e": "npm run test:e2e -w web",
+    "latency-check": "tsx scripts/latency-check.ts",
     "dev:backend": "npm run build:contracts && npm run dev -w backend",
     "dev:web": "npm run build:contracts && npm run dev -w web"
   },
