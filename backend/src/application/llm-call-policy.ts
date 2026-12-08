@@ -8,7 +8,6 @@ const UNAVAILABLE_BACKOFF_MS = 300;
 const BACKOFF_JITTER_MS = 50;
 const MAX_RETRY_AFTER_MS = 1000;
 const MIN_RETRY_BUDGET_MS = 1000;
-const MIN_TIMEOUT_RETRY_BUDGET_MS = 3000;
 
 type LlmResult = Result<string[], LlmFailure>;
 
@@ -38,37 +37,16 @@ export interface LlmCallOutcome {
   latencyMs: number;
 }
 
-interface RetryPlan {
-  delayMs: number;
-  /** Time that must remain in the deadline when the second attempt starts. */
-  minBudgetMs: number;
-  /** Cap of the second attempt; the remaining deadline always applies. */
-  timeoutMs: number;
-}
-
-/** Which failures are worth a second try, and how (SPEC §7.2, §7.3). */
-function retryPlan(
-  failure: LlmFailure,
-  random: RandomSource,
-  attemptTimeoutMs: number,
-): RetryPlan | undefined {
-  const fastFailure = (delayMs: number): RetryPlan => ({
-    delayMs,
-    minBudgetMs: MIN_RETRY_BUDGET_MS,
-    timeoutMs: attemptTimeoutMs,
-  });
+/** Only fast failures are worth a second try (SPEC §7.2). */
+function retryDelayMs(failure: LlmFailure, random: RandomSource): number | undefined {
   switch (failure.kind) {
-    case "timeout":
-      // Latency is bimodal: a fresh call beats waiting on a slow one.
-      return { delayMs: 0, minBudgetMs: MIN_TIMEOUT_RETRY_BUDGET_MS, timeoutMs: Infinity };
     case "unavailable":
-      return fastFailure(
-        Math.round(UNAVAILABLE_BACKOFF_MS + (random.next() * 2 - 1) * BACKOFF_JITTER_MS),
-      );
+      return Math.round(UNAVAILABLE_BACKOFF_MS + (random.next() * 2 - 1) * BACKOFF_JITTER_MS);
     case "rate_limited":
       return failure.retryAfterMs !== undefined && failure.retryAfterMs <= MAX_RETRY_AFTER_MS
-        ? fastFailure(failure.retryAfterMs)
+        ? failure.retryAfterMs
         : undefined;
+    case "timeout":
     case "config":
     case "blocked":
     case "truncated":
@@ -104,9 +82,9 @@ export async function callLlm(call: LlmCall): Promise<LlmCallOutcome> {
   const { clock, deadlineAt } = call;
   const remainingMs = () => deadlineAt - clock.now();
 
-  const run = async (attempt: number, timeoutMs: number): Promise<LlmCallOutcome> => {
+  const run = async (attempt: number): Promise<LlmCallOutcome> => {
     const startedAt = clock.now();
-    const result = await attemptWithTimeout(call, Math.min(timeoutMs, remainingMs()));
+    const result = await attemptWithTimeout(call, Math.min(call.timeoutMs, remainingMs()));
     const latencyMs = clock.now() - startedAt;
     if (!result.ok) call.onFailure({ failure: result.error, attempt, latencyMs });
     return { result, attempts: attempt, latencyMs };
@@ -118,13 +96,13 @@ export async function callLlm(call: LlmCall): Promise<LlmCallOutcome> {
     return { result: { ok: false, error: failure }, attempts: 0, latencyMs: 0 };
   }
 
-  const first = await run(1, call.timeoutMs);
+  const first = await run(1);
   if (first.result.ok) return first;
 
-  const plan = retryPlan(first.result.error, call.random, call.timeoutMs);
-  if (!plan || remainingMs() - plan.delayMs < plan.minBudgetMs) return first;
+  const delayMs = retryDelayMs(first.result.error, call.random);
+  if (delayMs === undefined || remainingMs() - delayMs < MIN_RETRY_BUDGET_MS) return first;
 
-  if (plan.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, plan.delayMs));
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
   // The timer may have fired late.
-  return remainingMs() < plan.minBudgetMs ? first : run(2, plan.timeoutMs);
+  return remainingMs() < MIN_RETRY_BUDGET_MS ? first : run(2);
 }

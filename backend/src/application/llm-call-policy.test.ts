@@ -73,73 +73,19 @@ describe("callLlm", () => {
   it.each<[string, ScriptedCall]>([
     ["honors the signal", hang],
     ["ignores the signal", ignoresAbort],
-  ])("times out at 4000 ms, aborts and retries at once when the provider %s", async (_l, call) => {
-    const llm = new FakeLlmProvider(call, call);
+  ])("times out at 4000 ms, aborts and does not retry when the provider %s", async (_l, call) => {
+    const llm = new FakeLlmProvider(call);
     const run = start(llm);
-    await advance(3999);
-    expect(llm.calls).toHaveLength(1);
-    await advance(1);
-    expect(llm.calls).toHaveLength(2);
-    expect(llm.calls[0]?.signal.aborted).toBe(true);
-    expect(llm.calls[1]?.signal.aborted).toBe(false);
     await advance(3999);
     expect(run.settled()).toBe(false);
     await advance(1);
     await expect(run.promise).resolves.toMatchObject({
       result: fail({ kind: "timeout" }),
-      attempts: 2,
+      attempts: 1,
     });
-    expect(llm.calls).toHaveLength(2);
-    expect(failures).toEqual(
-      [1, 2].map((attempt) => ({ failure: { kind: "timeout" }, attempt, latencyMs: 4000 })),
-    );
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("returns the messages when the retry after a timeout succeeds", async () => {
-    const llm = new FakeLlmProvider(hang, after(1500, ok));
-    const run = start(llm);
-    await advance(4000);
-    await advance(1500);
-    await expect(run.promise).resolves.toMatchObject({ result: ok, attempts: 2 });
-  });
-
-  it("gives the retry after a timeout all the remaining time, beyond 4000 ms", async () => {
-    const run = start(new FakeLlmProvider(ignoresAbort, ignoresAbort), { deadlineMs: 9500 });
-    await advance(4000);
-    await advance(5499);
-    expect(run.settled()).toBe(false);
-    await advance(1);
-    await expect(run.promise).resolves.toMatchObject({ attempts: 2 });
-  });
-
-  it.each<[number, number]>([
-    [7000, 2],
-    [6999, 1],
-  ])("with a %i ms deadline makes %i attempts on timeouts", async (deadlineMs, attempts) => {
-    const llm = new FakeLlmProvider(ignoresAbort, ignoresAbort);
-    const run = start(llm, { deadlineMs });
-    await advance(4000);
-    await advance(deadlineMs - 4000);
-    await expect(run.promise).resolves.toMatchObject({ attempts });
-    expect(llm.calls).toHaveLength(attempts);
-  });
-
-  it("does not retry a timeout that follows another retry", async () => {
-    const llm = new FakeLlmProvider(fail({ kind: "unavailable" }), fail({ kind: "timeout" }));
-    const run = start(llm);
-    await advance(300);
-    await expect(run.promise).resolves.toMatchObject({ attempts: 2 });
-    expect(llm.calls).toHaveLength(2);
-  });
-
-  it("does not retry another failure that follows a timeout retry", async () => {
-    const llm = new FakeLlmProvider(fail({ kind: "timeout" }), fail({ kind: "unavailable" }));
-    await expect(start(llm).promise).resolves.toMatchObject({
-      result: fail({ kind: "unavailable" }),
-      attempts: 2,
-    });
-    expect(llm.calls).toHaveLength(2);
+    expect(llm.calls[0]?.signal.aborted).toBe(true);
+    expect(llm.calls).toHaveLength(1);
+    expect(failures).toEqual([{ failure: { kind: "timeout" }, attempt: 1, latencyMs: 4000 }]);
   });
 
   it("reports a timeout even if the provider maps the abort to another failure", async () => {
@@ -148,12 +94,11 @@ describe("callLlm", () => {
         new Promise((resolve) =>
           signal.addEventListener("abort", () => resolve(fail({ kind: "unavailable" }))),
         ),
-      ok,
     );
     const run = start(llm);
     await advance(4000);
-    await expect(run.promise).resolves.toMatchObject({ result: ok, attempts: 2 });
-    expect(failures[0]?.failure).toEqual({ kind: "timeout" });
+    await expect(run.promise).resolves.toMatchObject({ result: fail({ kind: "timeout" }) });
+    expect(llm.calls).toHaveLength(1);
   });
 
   it.each<[number, number]>([
@@ -193,6 +138,7 @@ describe("callLlm", () => {
   it.each<LlmFailure>([
     { kind: "rate_limited" },
     { kind: "rate_limited", retryAfterMs: 1001 },
+    { kind: "timeout" },
     { kind: "config", status: 401 },
     { kind: "blocked" },
     { kind: "truncated" },

@@ -305,7 +305,7 @@ type LlmFailure =
 | --- | --- | --- | --- |
 | Invalid input | No | No | 400 `INVALID_INPUT` with `fields` |
 | Our rate limit exceeded | No | No | 429 `RATE_LIMITED` + `Retry-After` |
-| `timeout` | Yes | Once, immediately, only if ≥ 3000 ms remain | 200 fallback |
+| `timeout` | Yes | No | 200 fallback |
 | `rate_limited` | Yes | Once, only if `retryAfterMs ≤ 1000` | 200 fallback |
 | `unavailable` | Yes | Once, after ~300 ms with jitter | 200 fallback |
 | `config` (incl. missing `GEMINI_API_KEY`) | Yes | No | 200 fallback + error log |
@@ -321,9 +321,8 @@ type LlmFailure =
 | Next Route Handler → backend | 9000 ms |
 | Browser → Route Handler | 10000 ms |
 
-- **Retry budget:** at most one retry per request, whatever the failure.
-  - After `timeout`: no backoff, only if at least 3000 ms remain in the request deadline; the second attempt's timeout is the remaining time. Rationale: measured latency is bimodal (fast ~2 s, slow 7–20 s), so a fresh call beats waiting on a slow one.
-  - After `unavailable` or `rate_limited`: only if at least 1000 ms remain; the second attempt's timeout is `min(LLM_TIMEOUT_MS, remaining)`.
+- **Retry budget:** the retry happens only if at least 1000 ms remain in the request deadline. The second attempt's timeout is `min(LLM_TIMEOUT_MS, remaining)`.
+- **No retry on `timeout`:** it was tried and measured (5 retries, 0 rescued; failures came in clusters with 503/429), then reverted because it only made fallbacks slower and spent extra quota.
 - **Missing key:** the backend starts anyway and logs a warning at startup that it will only serve fallback.
 
 ### 7.4 Logging
@@ -550,7 +549,7 @@ docker compose --profile e2e up --abort-on-container-exit
 | --- | --- | --- |
 | contracts | valid/invalid requests per §4.1 | unit |
 | Pipeline (§6) | valid response; JSON outside schema; long, duplicate or placeholder message filtered; fewer than 2 after filter → fallback | unit |
-| **Failure policy (§7)** — required minimum | timeout, 429, 5xx, missing key and blocked → 200 + `source: "fallback"`; at most one retry (fast failures and timeouts); deadline respected; no technical detail in the response | unit |
+| **Failure policy (§7)** — required minimum | timeout, 429, 5xx, missing key and blocked → 200 + `source: "fallback"`; retry only on fast failures; deadline respected; no technical detail in the response | unit |
 | Fallback (§8) | alias matching; unknown → `general`; entire catalog passes `MessageSchema`; ≥ 3 messages per key | unit |
 | Gemini adapter | HTTP 429, 503 and timeout map to the right `LlmFailure` | unit with MSW |
 | Rate limit (§10) | 11th call → 429 with `Retry-After`, LLM not called; store error → passes | unit + integration (Redis) |

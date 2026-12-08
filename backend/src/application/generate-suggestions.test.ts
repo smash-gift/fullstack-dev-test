@@ -179,13 +179,12 @@ describe("failure policy", () => {
   it.each<[string, ScriptedCall]>([
     ["honors the signal", hang],
     ["ignores the signal", () => new Promise(() => {})],
-  ])("serves a fallback after two timeouts when the provider %s", async (_label, call) => {
-    const { llm, generate } = setup([call, call]);
+  ])("serves a fallback on timeout when the provider %s", async (_label, call) => {
+    const { llm, generate } = setup([call]);
     const pending = generate(input);
     await advance(4000);
-    await advance(4000);
     expectBirthdayFallback(await pending);
-    expect(llm.calls).toHaveLength(2);
+    expect(llm.calls).toHaveLength(1);
     expect(entries("llm failure")[0]?.entry).toMatchObject({ kind: "timeout", latencyMs: 4000 });
   });
 
