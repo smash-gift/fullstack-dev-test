@@ -1,17 +1,8 @@
 #!/usr/bin/env node
-// Stop hook. Before Claude ends its turn, run the type check, the linter and
-// the tests of every project. If any of them fails, print its output to stderr
-// and exit 2: the harness then keeps Claude working on that output instead of
-// letting the turn end on a broken tree.
-//
-// A project is a top-level folder of the repository with a package.json
-// (gift-message-api, gift-message-app). There is no root package.json: each
-// project runs its own scripts from its own folder, so the hook follows
-// whatever each package.json says, and a new project is picked up without
-// touching the hook. The checks run in parallel and are reported in order.
-// The repository is built in stages, so a script a project does not define
-// yet is left out instead of failing. With a clean working tree
-// (`git status --porcelain` empty) nothing runs.
+// Stop hook: runs typecheck, lint and test in every project (a top-level
+// folder with a package.json), from inside it. A failure goes to stderr with
+// exit 2, so Claude keeps working instead of ending on a broken tree. Scripts
+// a project does not define yet are skipped; a clean tree runs nothing.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,10 +50,8 @@ function findProjects(root) {
     .sort();
 }
 
-// The checks a project defines. A package.json that does not parse would make
-// every check fail with no output under --silent, so it is reported here
-// instead. A leading BOM is dropped first: npm accepts it, PowerShell 5 writes
-// it, and JSON.parse rejects it.
+// Invalid JSON is reported here: under --silent every check would fail with no
+// output. A BOM is dropped first (npm accepts it, PowerShell 5 writes it).
 function checksOf(root, project) {
   const file = `${project}/package.json`;
   let scripts;

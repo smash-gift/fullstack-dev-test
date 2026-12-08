@@ -1,7 +1,3 @@
-// Tests for the Stop hook. Each case builds a throwaway repository with one or
-// more project folders whose typecheck, lint and test npm scripts exist, pass
-// or fail on demand, then runs the hook against it through CLAUDE_PROJECT_DIR.
-//
 // Run with: node --test ".claude/hooks/*.test.mjs"
 import { afterEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,12 +17,8 @@ afterEach(() => {
   while (repos.length) rmSync(repos.pop(), { recursive: true, force: true });
 });
 
-// Writes a project folder. `scripts` lists the checks it defines and
-// `failing` the ones that fail; each failing one prints a marker naming its
-// project and script so the test can find its output in the report. The
-// scripts call files of the project by relative path, so they only pass when
-// run from the project's own folder. `packageJson` replaces the generated
-// package.json with raw text, or leaves it out when null.
+// Scripts call the project's own files by relative path, so they only pass
+// when run from the project's folder. `packageJson`: raw text, or null for none.
 function writeProject(dir, { scripts = ALL, failing = [], packageJson } = {}) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'ok.js'), "console.log('all good');\n");
@@ -59,9 +51,7 @@ function writeProject(dir, { scripts = ALL, failing = [], packageJson } = {}) {
   }
 }
 
-// `projects` maps a folder name to writeProject's options. `git` sets the
-// working tree the hook sees: 'dirty' (a repository with untracked files, the
-// default), 'clean' (everything committed) or 'none' (no repository at all).
+// `git`: 'dirty' (default), 'clean' (all committed) or 'none' (no repository).
 function makeRepo({ projects = { api: {} }, git = 'dirty' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'stop-hook-repo-'));
   repos.push(dir);

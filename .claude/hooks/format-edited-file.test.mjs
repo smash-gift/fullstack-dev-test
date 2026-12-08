@@ -1,12 +1,6 @@
-// Tests for the PostToolUse format hook. Each case pipes an Edit/Write payload
-// to the script, the way the harness does, with CLAUDE_PROJECT_DIR pointing
-// at a throwaway repository that holds one project, `app`, whose
-// node_modules/prettier links to a real Prettier install. The repository sits
-// in a parent folder that has a Prettier of its own, which the hook must never
-// use.
-//
-// Prettier is installed per project (gift-message-api, gift-message-app), so
-// the cases that need it are skipped until one of them has run npm install.
+// The fixture: a throwaway repository with one project, `app`, linked to a
+// real Prettier, inside a parent folder whose own Prettier the hook must never
+// use. Cases that need Prettier skip until a project has installed it.
 //
 // Run with: node --test ".claude/hooks/*.test.mjs"
 import { after, before, describe, test } from 'node:test';
@@ -31,7 +25,6 @@ const HOOK = fileURLToPath(
 );
 const REPO = join(dirname(HOOK), '..', '..');
 
-// The Prettier package of the first project of this repository that has one.
 function findInstalledPrettier() {
   for (const entry of readdirSync(REPO, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -46,8 +39,8 @@ const NEEDS_PRETTIER = {
   skip: !INSTALLED_PRETTIER && 'no project has Prettier installed yet',
 };
 
-// A junction needs no admin rights on Windows and is a plain directory symlink
-// elsewhere. Removing the fixture unlinks it and leaves the real install alone.
+// A junction needs no admin rights on Windows; removing it leaves the real
+// install alone.
 function linkPrettier(dir) {
   mkdirSync(join(dir, 'node_modules'));
   symlinkSync(

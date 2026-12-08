@@ -33,17 +33,19 @@ stop.
    read the code it calls, the code that calls it, and the tests that cover it
    (next to the code in its project, and `.claude/hooks/*.test.mjs` for the
    harness).
-7. For each requirement, find the code that meets it and the test that proves
-   it.
+7. For each requirement, find the code that meets it and, when it is
+   behavior, the test that proves it.
 
 ## Report only these
 
 - **Missing requirement:** the task, its done criteria, its plan section or an
   FR it cites asks for something the change does not do, or does differently
   with no deviation recorded in `specs/plan.md`.
-- **Untested edge case:** the change adds a boundary or a failure path (empty
-  or invalid input, a limit, an error branch, a fallback path...) that no test
-  exercises.
+- **Untested edge case:** the change adds logic (a branch, an error path, a
+  fallback, a computed limit) that no test exercises. A limit only declared in
+  a schema or a config (a Zod `.min()`/`.max()`, an enum) needs no test of its
+  own unless the task's done criteria ask for one: that tests the library, not
+  our code.
 - **Broken rule:** the change goes against a rule in `AGENTS.md` or
   `CLAUDE.md`.
 
