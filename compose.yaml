@@ -18,6 +18,11 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       APP_ENV: ${APP_ENV:-production}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-4000}
+      REQUEST_DEADLINE_MS: ${REQUEST_DEADLINE_MS:-8000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
+      POOL_SIZE: ${POOL_SIZE:-9}
+      POOL_TTL_SECONDS: ${POOL_TTL_SECONDS:-604800}
       REDIS_URL: redis://redis:6379
       PORT: 4000
     # No published port: only `web` reaches the backend, over the compose network.
