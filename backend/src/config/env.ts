@@ -13,7 +13,7 @@ export const EnvSchema = z
     GEMINI_API_KEY: optionalSecret,
     LLM_PROVIDER: z.enum(["gemini", "fake"]).default("gemini"),
     LLM_MODEL: z.string().trim().min(1).default("gemini-3.6-flash"),
-    LLM_TIMEOUT_MS: positiveInt.default(4000),
+    LLM_TIMEOUT_MS: positiveInt.default(6000),
     REQUEST_DEADLINE_MS: positiveInt.default(8000),
     // Required with no default: config fails fast without Redis (SPEC §10). Compose sets redis://redis:6379.
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),

@@ -10,7 +10,7 @@ describe("loadEnv", () => {
       GEMINI_API_KEY: undefined,
       LLM_PROVIDER: "gemini",
       LLM_MODEL: "gemini-3.6-flash",
-      LLM_TIMEOUT_MS: 4000,
+      LLM_TIMEOUT_MS: 6000,
       REQUEST_DEADLINE_MS: 8000,
       REDIS_URL: "redis://localhost:6379",
       RATE_LIMIT_PER_MINUTE: 10,

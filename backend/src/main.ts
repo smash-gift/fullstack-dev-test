@@ -1,5 +1,6 @@
 import { createApp } from "./adapters/inbound/http/create-app.js";
 import { createFakeLlmProvider } from "./adapters/outbound/fake/fake-llm-provider.js";
+import { keepConnectionsAlive } from "./adapters/outbound/gemini/keep-alive.js";
 import { createGeminiLlmProvider } from "./adapters/outbound/gemini/gemini-llm-provider.js";
 import { PROMPT_VERSION } from "./adapters/outbound/gemini/prompt.js";
 import { createJsonLogger } from "./adapters/outbound/logging/json-logger.js";
@@ -21,6 +22,8 @@ const redis = createRedisClient(env.REDIS_URL, logger);
 redis.connect().catch((err: unknown) => {
   logger.warn({ msg: "initial Redis connection failed; retrying in the background", err });
 });
+
+keepConnectionsAlive();
 
 const llm =
   env.LLM_PROVIDER === "fake"

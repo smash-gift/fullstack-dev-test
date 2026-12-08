@@ -273,7 +273,7 @@ The default moved from `gemini-3.5-flash-lite` to `gemini-3.6-flash` after measu
 | `gemini-3.6-flash` | 10/10 ok, p50 1.6 s, 8/10 within 4 s, 29/30 messages pass the filter |
 | `gemini-3.8-flash` | 400 on every call (config rejected) |
 
-The 4 s timeout and `MINIMAL` thinking stay; 3.6 Flash accepts both. Estimated cost at 400 input + 150 output tokens per request: ~US$0.86 per 1,000 requests at promotional pricing until 2026-12-31, ~US$1.73 from 2027-01-01. The model is still available on the free tier.
+`MINIMAL` thinking stays (3.6 Flash accepts it); the per-attempt timeout was later raised to 6 s (§7.3). Estimated cost at 400 input + 150 output tokens per request: ~US$0.86 per 1,000 requests at promotional pricing until 2026-12-31, ~US$1.73 from 2027-01-01. The model is still available on the free tier.
 
 ### 6.4 Schemas
 
@@ -328,11 +328,12 @@ type LlmFailure =
 
 | Layer | Timeout |
 | --- | --- |
-| Per LLM attempt (`LLM_TIMEOUT_MS`) | 4000 ms |
+| Per LLM attempt (`LLM_TIMEOUT_MS`) | 6000 ms |
 | Whole backend request (`REQUEST_DEADLINE_MS`) | 8000 ms |
 | Next Route Handler → backend | 9000 ms |
 | Browser → Route Handler | 10000 ms |
 
+- **Why 6000 ms:** a cold connection to Gemini was measured to cost ~2.5 s, which put 4000 ms right on the typical request time; the backend also keeps idle connections open for 60 s.
 - **Retry budget:** the retry happens only if at least 1000 ms remain in the request deadline. The second attempt's timeout is `min(LLM_TIMEOUT_MS, remaining)`.
 - **No retry on `timeout`:** it was tried and measured (5 retries, 0 rescued; failures came in clusters with 503/429), then reverted because it only made fallbacks slower and spent extra quota.
 - **Missing key:** the backend starts anyway and logs a warning at startup that it will only serve fallback.
@@ -497,7 +498,7 @@ Each field has clickable chips above a free-text input.
 | `GEMINI_API_KEY` | backend | — | Only manual setting; optional (without it, fallback only) |
 | `LLM_PROVIDER` | backend | `gemini` | `gemini` or `fake`; `fake` is **refused** unless `APP_ENV=test` |
 | `LLM_MODEL` | backend | `gemini-3.6-flash` | |
-| `LLM_TIMEOUT_MS` | backend | `4000` | |
+| `LLM_TIMEOUT_MS` | backend | `6000` | Leaves room for a cold connection to Gemini (~2.5 s measured) |
 | `REQUEST_DEADLINE_MS` | backend | `8000` | |
 | `REDIS_URL` | backend | `redis://redis:6379` | Required |
 | `RATE_LIMIT_PER_MINUTE` | backend | `10` | |
