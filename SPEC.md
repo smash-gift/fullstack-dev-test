@@ -254,8 +254,8 @@ User content (built per request, with sanitized inputs):
 | --- | --- |
 | Model | `LLM_MODEL` (default `gemini-3.5-flash-lite`) |
 | System instruction | §6.2 |
-| Structured output | JSON mode with the JSON Schema of `LlmOutputSchema`, produced by `z.toJSONSchema(LlmOutputSchema)`. Per the Google docs: `config.responseFormat = { text: { mimeType: "application/json", schema } }` **(verify against the installed `@google/genai` version)** |
-| Thinking | Minimal level **(verify the exact parameter name and value for this model in the SDK)** |
+| Structured output | `config.responseMimeType = "application/json"` and `config.responseJsonSchema`, the JSON Schema of `LlmOutputSchema` produced by `z.toJSONSchema(LlmOutputSchema)` (`@google/genai` 3.8.0 has no `responseFormat` in `GenerateContentConfig`) |
+| Thinking | `config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL }` |
 | Max output tokens | 512 |
 | Temperature | Model default |
 | Abort | Pass the policy's `AbortSignal` so a timeout really cancels the request |
