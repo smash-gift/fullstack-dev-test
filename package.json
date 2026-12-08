@@ -1,0 +1,10 @@
+{
+  "name": "gift-message",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test:hooks": "node --test \".claude/hooks/*.test.mjs\""
+  }
+}
