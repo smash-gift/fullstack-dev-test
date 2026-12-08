@@ -33,7 +33,14 @@ const ALLOWED_CHARS = /^[\p{L}\p{M}\p{Nd} '\-&,.]*$/u;
 const LENGTH_MESSAGE = `Use ${FIELD_MIN_CHARS} to ${FIELD_MAX_CHARS} characters`;
 
 function normalize(value: string): string {
-  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+  return (
+    value
+      .normalize("NFC")
+      // Mobile keyboards type curly apostrophes by default.
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 const InputFieldSchema = z

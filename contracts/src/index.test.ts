@@ -34,6 +34,14 @@ describe("SuggestionRequestSchema", () => {
     expect(parsed).toMatchObject({ occasion: "New baby", relationship: "Friend" });
   });
 
+  it.each(["Mother\u2019s Day", "Mother\u2018s Day"])(
+    "turns the curly apostrophe in %j into a straight one",
+    (value) => {
+      const parsed = SuggestionRequestSchema.parse({ occasion: value, relationship: value });
+      expect(parsed).toMatchObject({ occasion: "Mother's Day", relationship: "Mother's Day" });
+    },
+  );
+
   it.each([
     "Aniversário",
     "Aniversário",

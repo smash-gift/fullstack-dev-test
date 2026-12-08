@@ -79,7 +79,7 @@ Install **all** dependencies in phase 1. No dependency installs after phase 1 un
 { "occasion": "Birthday", "relationship": "Friend", "regenerate": false }
 ```
 
-Validation (D8), applied after normalization (trim, collapse inner whitespace):
+Validation (D8), applied after normalization (trim, collapse inner whitespace, convert curly apostrophes `’` and `‘` to `'`):
 
 | Rule | Value |
 | --- | --- |
@@ -180,7 +180,7 @@ interface Logger { info(o: object): void; warn(o: object): void; error(o: object
 
 ### 6.1 Steps
 
-1. **Sanitize inputs:** normalize whitespace, strip `<` and `>`, enforce the §4.1 rules.
+1. **Inputs:** they arrive already normalized and validated by the contract (§4.1), which rejects `<` and `>`. The Gemini adapter still strips `<` and `>` when building the user content, as defense in depth.
 2. **Message pool check (§9).** If the pool is full, serve 3 sampled messages (`X-Cache: HIT`), whether or not `regenerate` is set.
 3. **Call Gemini through the call policy (§7)** with the system instruction, user content and response schema.
 4. **Check the finish reason:** blocked by safety → `blocked`; cut by token limit → `truncated`.
