@@ -1,0 +1,6 @@
+# Local development only: publishes Redis so `npm run dev:backend` can reach it on localhost.
+# Set REDIS_DEV_PORT if 6379 is already taken on the host.
+services:
+  redis:
+    ports:
+      - "${REDIS_DEV_PORT:-6379}:6379"

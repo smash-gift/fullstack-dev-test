@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+coverage
+playwright-report
+test-results
+package-lock.json
+SPEC.md
+README.md
+docs
+CLAUDE.md
+.claude
+web/src/components/ui

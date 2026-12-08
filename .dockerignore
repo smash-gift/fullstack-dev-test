@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/playwright-report
+**/test-results
+**/blob-report
+.git
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.claude
+docs
+assets

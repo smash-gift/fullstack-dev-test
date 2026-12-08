@@ -1,0 +1,78 @@
+name: gift-card-suggester
+
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      APP_ENV: ${APP_ENV:-production}
+      REDIS_URL: redis://redis:6379
+      PORT: 4000
+    # No published port: only `web` reaches the backend, over the compose network.
+    expose:
+      - "4000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      API_BASE_URL: http://backend:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  tests:
+    build:
+      context: .
+      dockerfile: tests.Dockerfile
+    environment:
+      REDIS_URL: redis://redis:6379
+    # Runs typecheck, lint, unit/integration/component tests once, then exits.
+    command: ["sh", "-c", "npm run typecheck && npm run lint && npm test"]
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  e2e:
+    profiles: ["e2e"]
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    working_dir: /app
+    environment:
+      BASE_URL: http://web:3000
+    # Placeholder until phase 5, which adds the Playwright specs and the fake-provider stack
+    # (LLM_PROVIDER=fake, APP_ENV=test).
+    command: ["sh", "-c", "echo 'E2E specs arrive in phase 5'"]
+    depends_on:
+      - web

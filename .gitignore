@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+.next/
+out/
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Env
+.env
+.env.local
+
+# Personal Claude Code instructions
+CLAUDE.local.md
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+*.log
+.vscode/
+.idea/
