@@ -58,7 +58,7 @@ Everything else stays in its own package.
 | Language | TypeScript (strict) everywhere |
 | Validation | Zod (shared via `contracts`) |
 | Backend | Express |
-| LLM | Google Gemini via `@google/genai`, model `gemini-3.5-flash-lite` (D2) |
+| LLM | Google Gemini via `@google/genai`, model `gemini-3.6-flash` (D2) |
 | JSON Schema from Zod | Zod's native `z.toJSONSchema()` (`zod-to-json-schema` does not convert Zod 4 schemas) |
 | Redis client | `redis` (node-redis) |
 | Rate limiting | `express-rate-limit` + `rate-limit-redis` |
@@ -255,13 +255,25 @@ User content (built per request, with sanitized inputs):
 
 | Parameter | Value |
 | --- | --- |
-| Model | `LLM_MODEL` (default `gemini-3.5-flash-lite`) |
+| Model | `LLM_MODEL` (default `gemini-3.6-flash`) |
 | System instruction | §6.2 |
 | Structured output | `config.responseMimeType = "application/json"` and `config.responseJsonSchema`, the JSON Schema of `LlmOutputSchema` produced by `z.toJSONSchema(LlmOutputSchema)` (`@google/genai` 3.8.0 has no `responseFormat` in `GenerateContentConfig`) |
 | Thinking | `config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL }` |
 | Max output tokens | 512 |
 | Temperature | Model default |
 | Abort | Pass the policy's `AbortSignal` so a timeout really cancels the request |
+
+#### Model choice update
+
+The default moved from `gemini-3.5-flash-lite` to `gemini-3.6-flash` after measuring availability with `scripts/latency-check.ts` on 2026-12-08:
+
+| Model | Result |
+| --- | --- |
+| `gemini-3.5-flash-lite` | 4/10 ok, frequent 503s |
+| `gemini-3.6-flash` | 10/10 ok, p50 1.6 s, 8/10 within 4 s, 29/30 messages pass the filter |
+| `gemini-3.8-flash` | 400 on every call (config rejected) |
+
+The 4 s timeout and `MINIMAL` thinking stay; 3.6 Flash accepts both. Estimated cost at 400 input + 150 output tokens per request: ~US$0.86 per 1,000 requests at promotional pricing until 2026-12-31, ~US$1.73 from 2027-01-01. The model is still available on the free tier.
 
 ### 6.4 Schemas
 
@@ -484,7 +496,7 @@ Each field has clickable chips above a free-text input.
 | --- | --- | --- | --- |
 | `GEMINI_API_KEY` | backend | — | Only manual setting; optional (without it, fallback only) |
 | `LLM_PROVIDER` | backend | `gemini` | `gemini` or `fake`; `fake` is **refused** unless `APP_ENV=test` |
-| `LLM_MODEL` | backend | `gemini-3.5-flash-lite` | |
+| `LLM_MODEL` | backend | `gemini-3.6-flash` | |
 | `LLM_TIMEOUT_MS` | backend | `4000` | |
 | `REQUEST_DEADLINE_MS` | backend | `8000` | |
 | `REDIS_URL` | backend | `redis://redis:6379` | Required |

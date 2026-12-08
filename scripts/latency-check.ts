@@ -1,5 +1,5 @@
 // Manual latency check against the live Gemini API. Not part of the test suite: it costs real calls.
-// Usage: GEMINI_API_KEY=... LLM_MODEL=gemini-3.5-flash-lite npm run latency-check
+// Usage: GEMINI_API_KEY=... LLM_MODEL=gemini-3.6-flash npm run latency-check
 import { createGeminiLlmProvider } from "../backend/src/adapters/outbound/gemini/gemini-llm-provider.js";
 import { filterMessages } from "../backend/src/domain/message-rules.js";
 
@@ -10,7 +10,7 @@ const THRESHOLDS_MS = [4000, 7000];
 
 const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) throw new Error("GEMINI_API_KEY is required");
-const model = process.env.LLM_MODEL ?? "gemini-3.5-flash-lite";
+const model = process.env.LLM_MODEL ?? "gemini-3.6-flash";
 
 // The adapter is called directly: no pool, no retry, no fallback.
 const llm = createGeminiLlmProvider({ apiKey, model });

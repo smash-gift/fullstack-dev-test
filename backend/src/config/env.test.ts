@@ -9,7 +9,7 @@ describe("loadEnv", () => {
     expect(env).toEqual({
       GEMINI_API_KEY: undefined,
       LLM_PROVIDER: "gemini",
-      LLM_MODEL: "gemini-3.5-flash-lite",
+      LLM_MODEL: "gemini-3.6-flash",
       LLM_TIMEOUT_MS: 4000,
       REQUEST_DEADLINE_MS: 8000,
       REDIS_URL: "redis://localhost:6379",
