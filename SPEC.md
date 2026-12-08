@@ -102,6 +102,9 @@ Validation (D8), applied after normalization (trim, collapse inner whitespace, c
 // 400 — invalid input
 { "error": { "code": "INVALID_INPUT", "message": "…", "fields": ["occasion"] }, "requestId": "…" }
 
+// 404 — unknown backend route
+{ "error": { "code": "NOT_FOUND", "message": "Not found" }, "requestId": "…" }
+
 // 429 — our rate limit (with Retry-After header)
 { "error": { "code": "RATE_LIMITED", "message": "…" }, "requestId": "…" }
 
@@ -112,7 +115,7 @@ Validation (D8), applied after normalization (trim, collapse inner whitespace, c
 { "error": { "code": "UPSTREAM_UNAVAILABLE", "message": "…" }, "requestId": "…" }
 ```
 
-**Error codes:** `INVALID_INPUT`, `RATE_LIMITED`, `INTERNAL_ERROR`, `UPSTREAM_UNAVAILABLE`.
+**Error codes:** `INVALID_INPUT`, `NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`, `UPSTREAM_UNAVAILABLE`.
 
 **Headers:**
 - `X-Request-Id` on every response;

@@ -74,7 +74,9 @@ describe("request id", () => {
     const res = await request(app).get("/nope");
     expect(res.status).toBe(404);
     expect(res.headers["x-request-id"]).toMatch(UUID_RE);
-    expect(ErrorResponseSchema.parse(res.body).requestId).toBe(res.headers["x-request-id"]);
+    const body = ErrorResponseSchema.parse(res.body);
+    expect(body.error).toEqual({ code: "NOT_FOUND", message: "Not found" });
+    expect(body.requestId).toBe(res.headers["x-request-id"]);
   });
 });
 

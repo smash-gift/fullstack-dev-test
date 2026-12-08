@@ -18,6 +18,7 @@ export type Category = z.infer<typeof CategorySchema>;
 
 export const ERROR_CODES = [
   "INVALID_INPUT",
+  "NOT_FOUND",
   "RATE_LIMITED",
   "INTERNAL_ERROR",
   "UPSTREAM_UNAVAILABLE",

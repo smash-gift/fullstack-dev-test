@@ -34,8 +34,7 @@ export function createApp(deps: AppDeps): Express {
     app.use(router);
   }
 
-  // The contract has no "not found" code; an unknown route is a bad request.
-  app.use((_req, res) => sendError(res, 404, "INVALID_INPUT", "Not found"));
+  app.use((_req, res) => sendError(res, 404, "NOT_FOUND", "Not found"));
   app.use(errorHandler(deps.logger));
   return app;
 }
