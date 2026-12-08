@@ -6,7 +6,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 
 - [x] T01 Repository setup: `gift-message-api` as an independent npm project (own TypeScript, Prettier, lockfile, `.editorconfig`, `.gitattributes`, `.nvmrc`, `.gitignore`), no workspaces and no root `package.json`, the Stop hook finding each project, `AGENTS.md`.
   Done: `npm install` and `npm run typecheck` pass in `gift-message-api`, and the Stop hook runs its checks.
-- [ ] T02 API contract: Zod schemas and types for request (with tone and exclude), response and error in `gift-message-api` (FR-02, FR-03). Also the API's ESLint (typescript-eslint) and Vitest, with `lint` and `test` scripts.
+- [x] T02 API contract: Zod schemas and types for request (with tone and exclude), response and error in `gift-message-api` (FR-02, FR-03). Also the API's ESLint (typescript-eslint) and Vitest, with `lint` and `test` scripts.
   Done: `npm run lint` checks the API and passes; tests for the request defaults and limits pass.
 
 ## API
