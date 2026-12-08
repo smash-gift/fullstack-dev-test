@@ -1,0 +1,129 @@
+name: gift-card-suggester
+
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.6-flash}
+      APP_ENV: ${APP_ENV:-production}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-6000}
+      REQUEST_DEADLINE_MS: ${REQUEST_DEADLINE_MS:-8000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
+      POOL_SIZE: ${POOL_SIZE:-9}
+      POOL_TTL_SECONDS: ${POOL_TTL_SECONDS:-604800}
+      REDIS_URL: redis://redis:6379
+      PORT: 4000
+    # No published port: only `web` reaches the backend, over the compose network.
+    expose:
+      - "4000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      API_BASE_URL: http://backend:4000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  tests:
+    build:
+      context: .
+      dockerfile: tests.Dockerfile
+    environment:
+      REDIS_URL: redis://redis:6379
+    # Runs typecheck, lint, unit/integration/component tests once, then exits.
+    command: ["sh", "-c", "npm run typecheck && npm run lint && npm test"]
+    depends_on:
+      # Only applies with `--profile e2e`: without it, this one-shot service would exit first and
+      # `--abort-on-container-exit` would stop the stack in the middle of the E2E run.
+      e2e:
+        condition: service_completed_successfully
+        required: false
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # E2E stacks (profile `e2e`), kept apart from `web`/`backend` so a real key is never used.
+  # Each uses its own Redis database, so message pools and rate limits are not shared.
+  backend-e2e:
+    extends: backend
+    profiles: ["e2e"]
+    environment:
+      GEMINI_API_KEY: ""
+      LLM_PROVIDER: fake
+      APP_ENV: test
+      RATE_LIMIT_PER_MINUTE: 1000
+      REDIS_URL: redis://redis:6379/1
+
+  web-e2e:
+    extends: web
+    profiles: ["e2e"]
+    environment:
+      API_BASE_URL: http://backend-e2e:4000
+    ports: !reset []
+    depends_on: !override
+      backend-e2e:
+        condition: service_healthy
+
+  backend-nokey:
+    extends: backend
+    profiles: ["e2e"]
+    environment:
+      GEMINI_API_KEY: ""
+      LLM_PROVIDER: gemini
+      RATE_LIMIT_PER_MINUTE: 1000
+      REDIS_URL: redis://redis:6379/2
+
+  web-nokey:
+    extends: web
+    profiles: ["e2e"]
+    environment:
+      API_BASE_URL: http://backend-nokey:4000
+    ports: !reset []
+    depends_on: !override
+      backend-nokey:
+        condition: service_healthy
+
+  e2e:
+    profiles: ["e2e"]
+    build:
+      context: .
+      dockerfile: web/e2e.Dockerfile
+    environment:
+      BASE_URL: http://web-e2e:3000
+      FALLBACK_BASE_URL: http://web-nokey:3000
+    depends_on:
+      - web-e2e
+      - web-nokey

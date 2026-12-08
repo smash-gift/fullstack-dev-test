@@ -1,0 +1,28 @@
+{
+  "name": "backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@gift/contracts": "*",
+    "@google/genai": "^3.8.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "rate-limit-redis": "^6.0.2",
+    "redis": "^6.4.0",
+    "undici": "^7.30.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "msw": "^3.0.10",
+    "supertest": "^7.3.2"
+  }
+}
