@@ -65,19 +65,65 @@ services:
     # Runs typecheck, lint, unit/integration/component tests once, then exits.
     command: ["sh", "-c", "npm run typecheck && npm run lint && npm test"]
     depends_on:
+      # Only applies with `--profile e2e`: without it, this one-shot service would exit first and
+      # `--abort-on-container-exit` would stop the stack in the middle of the E2E run.
+      e2e:
+        condition: service_completed_successfully
+        required: false
       backend:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+  # E2E stacks (profile `e2e`), kept apart from `web`/`backend` so a real key is never used.
+  # Each uses its own Redis database, so message pools and rate limits are not shared.
+  backend-e2e:
+    extends: backend
+    profiles: ["e2e"]
+    environment:
+      GEMINI_API_KEY: ""
+      LLM_PROVIDER: fake
+      APP_ENV: test
+      RATE_LIMIT_PER_MINUTE: 1000
+      REDIS_URL: redis://redis:6379/1
+
+  web-e2e:
+    extends: web
+    profiles: ["e2e"]
+    environment:
+      API_BASE_URL: http://backend-e2e:4000
+    ports: !reset []
+    depends_on: !override
+      backend-e2e:
+        condition: service_healthy
+
+  backend-nokey:
+    extends: backend
+    profiles: ["e2e"]
+    environment:
+      GEMINI_API_KEY: ""
+      LLM_PROVIDER: gemini
+      RATE_LIMIT_PER_MINUTE: 1000
+      REDIS_URL: redis://redis:6379/2
+
+  web-nokey:
+    extends: web
+    profiles: ["e2e"]
+    environment:
+      API_BASE_URL: http://backend-nokey:4000
+    ports: !reset []
+    depends_on: !override
+      backend-nokey:
+        condition: service_healthy
+
   e2e:
     profiles: ["e2e"]
-    image: mcr.microsoft.com/playwright:v1.65.2-noble
-    working_dir: /app
+    build:
+      context: .
+      dockerfile: web/e2e.Dockerfile
     environment:
-      BASE_URL: http://web:3000
-    # Placeholder until phase 5, which adds the Playwright specs and the fake-provider stack
-    # (LLM_PROVIDER=fake, APP_ENV=test).
-    command: ["sh", "-c", "echo 'E2E specs arrive in phase 5'"]
+      BASE_URL: http://web-e2e:3000
+      FALLBACK_BASE_URL: http://web-nokey:3000
     depends_on:
-      - web
+      - web-e2e
+      - web-nokey

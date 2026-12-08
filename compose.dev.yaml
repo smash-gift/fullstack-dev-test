@@ -4,3 +4,13 @@ services:
   redis:
     ports:
       - "${REDIS_DEV_PORT:-6379}:6379"
+
+  # E2E stacks, for `npm run test:e2e` on the host:
+  # docker compose -f compose.yaml -f compose.dev.yaml up -d --build web-e2e web-nokey
+  web-e2e:
+    ports:
+      - "3100:3000"
+
+  web-nokey:
+    ports:
+      - "3101:3000"

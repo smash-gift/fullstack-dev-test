@@ -509,7 +509,7 @@ Only one published port: `web:3000`.
 | `backend` | Express production build | none (internal 4000) | `redis` healthy | `GET /health` |
 | `redis` | `redis:7-alpine` | none | — | `redis-cli ping` |
 | `tests` | Dev dependencies; runs typecheck, lint, unit, integration and component tests once, then exits | none | `backend`, `redis` healthy | — |
-| `e2e` (profile `e2e`) | Playwright image; runs against a stack with `LLM_PROVIDER=fake`, `APP_ENV=test` | none | `web` | — |
+| `e2e` (profile `e2e`) | `node:24-bookworm-slim` with Playwright Chromium only; runs against a stack with `LLM_PROVIDER=fake`, `APP_ENV=test` | none | `web` | — |
 
 **Dockerfiles:**
 - The build context is the repo root.
