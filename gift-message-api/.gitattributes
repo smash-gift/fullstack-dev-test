@@ -1,0 +1,4 @@
+# Prettier and .editorconfig expect LF, and a shell script with CRLF breaks in
+# the Linux container. Without this, core.autocrlf=true on Windows checks files
+# out as CRLF.
+* text=auto eol=lf

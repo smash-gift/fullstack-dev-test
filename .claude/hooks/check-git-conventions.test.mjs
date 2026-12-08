@@ -2,7 +2,7 @@
 // payload to the script on stdin, the way the harness does, and checks the
 // exit code: 0 lets the Bash call through, 2 blocks it.
 //
-// Run with: npm run test:hooks
+// Run with: node --test ".claude/hooks/*.test.mjs"
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -173,7 +173,7 @@ describe('git commit message', () => {
     expectPass('git commit -m "chore: add editorconfig"');
   });
 
-  for (const scope of ['api', 'app', 'contracts', 'harness', 'docs']) {
+  for (const scope of ['api', 'app', 'harness', 'docs']) {
     test(`the ${scope} scope passes`, () => {
       expectPass(`git commit -m "feat(${scope}): add something small"`);
     });

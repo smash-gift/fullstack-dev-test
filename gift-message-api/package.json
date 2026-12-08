@@ -1,0 +1,14 @@
+{
+  "name": "gift-message-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3"
+  }
+}

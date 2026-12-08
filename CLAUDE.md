@@ -2,13 +2,17 @@
 
 ## Commands
 
+Every npm command runs inside a project (`gift-message-api`, and
+`gift-message-app` from T08); the root has no `package.json`.
+
 - Install: `npm install`
 - Run the API: TODO (T07: `docker compose up` starts the Firebase emulators)
 - Run the app: TODO (T08; joins `docker compose up` in T10)
-- Tests: `npm run test` — TODO (T01)
-- Lint: `npm run lint` — TODO (T01)
-- Typecheck: `npm run typecheck` — TODO (T01)
-- Hook tests: `npm run test:hooks`
+- Tests: `npm run test` (the API has it from T02)
+- Lint: `npm run lint` (the API has it from T02)
+- Typecheck: `npm run typecheck`
+- Format: `npm run format`; check only: `npm run format:check`
+- Hook tests, from the root (Node 22+): `node --test ".claude/hooks/*.test.mjs"`
 
 ## Workflow
 
@@ -23,8 +27,23 @@ Spec-driven: `specs/spec.md` says what, `specs/plan.md` says how, and
 
 Anything that is not obvious from the code goes here.
 
+- TypeScript is pinned to `~6.0`: typescript-eslint supports `<6.1.0`, and
+  TypeScript 7 is the native port, which it does not support yet.
+- The Stop hook treats every top-level folder with a `package.json` as a
+  project and runs its `typecheck`, `lint` and `test` from inside it. A
+  `package.json` at the root or in a hidden folder is ignored.
+- The format hook uses the Prettier of the edited file's project. Files outside
+  a project (`specs/`, root docs, `.claude/`) are not formatted.
+- Prettier reads only the `.gitignore` of the folder it runs in, so a
+  project's build output goes in that project's own `.gitignore`.
+- The HTTP contract is declared twice on purpose (the API's `contract.ts` and
+  the app's `model/`). Change `specs/spec.md` and both sides together.
+
 ## Decisions
 
-- Architecture rules: @AGENTS.md (added in T01).
+- Architecture rules: @AGENTS.md
+- The API and the app are independent npm projects: no workspaces, no shared
+  package, no root `package.json`. Each has its own Prettier, `.editorconfig`,
+  `.gitattributes`, `.nvmrc` and `.gitignore` (decided on 2026-12-08).
 - Code, comments, commits and docs are in English.
 - Comments explain why, never what.

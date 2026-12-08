@@ -4,10 +4,10 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 
 ## Setup
 
-- [ ] T01 Monorepo: npm workspaces (`packages/*`, `gift-message-api`, `gift-message-app`), shared tsconfig, Prettier, root scripts.
-  Done: `npm install` and `npm run typecheck` pass at the root.
-- [ ] T02 `packages/contracts`: Zod schemas and types for request (with tone and exclude), response and error (FR-02, FR-03).
-  Done: both apps can import `@gift/contracts`.
+- [x] T01 Repository setup: `gift-message-api` as an independent npm project (own TypeScript, Prettier, lockfile, `.editorconfig`, `.gitattributes`, `.nvmrc`, `.gitignore`), no workspaces and no root `package.json`, the Stop hook finding each project, `AGENTS.md`.
+  Done: `npm install` and `npm run typecheck` pass in `gift-message-api`, and the Stop hook runs its checks.
+- [ ] T02 API contract: Zod schemas and types for request (with tone and exclude), response and error in `gift-message-api` (FR-02, FR-03). Also the API's ESLint (typescript-eslint) and Vitest, with `lint` and `test` scripts.
+  Done: `npm run lint` checks the API and passes; tests for the request defaults and limits pass.
 
 ## API
 
@@ -24,8 +24,8 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 
 ## Web
 
-- [ ] T08 Scaffold: Next.js App Router, Tailwind, shadcn/ui, React Query provider, Firebase client with anonymous sign-in and emulator connection, server-only env.
-- [ ] T09 Feature `gift-message`: model, use-cases, api client, hooks, container and view components, tone, "Get different ones" (FR-16, FR-17, FR-19).
+- [ ] T08 Scaffold: Next.js App Router, Tailwind, shadcn/ui, React Query provider, Firebase client with anonymous sign-in and emulator connection, server-only env. An independent npm project with the same per-project files as the API (Prettier, `.editorconfig`, `.gitattributes`, `.nvmrc`, `.gitignore`).
+- [ ] T09 Feature `gift-message`: model with the app's own copy of the contract, use-cases, api client, hooks, container and view components, tone, "Get different ones" (FR-16, FR-17, FR-19).
   Done: the page works on mobile and desktop.
 - [ ] T10 Route Handler proxy to the function (FR-18).
   Done: 400 without calling the function, token forwarded, 200/401/429 passed through, 502 when the function is down. The web service joins `compose.yaml`.

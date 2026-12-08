@@ -41,10 +41,13 @@ Then ask for the ok, and wait. Touch no file before the user agrees.
 
 ## 5. Check
 
-Run the checks of the Stop hook (`.claude/hooks/stop-checks.mjs`):
-`npm run typecheck`, `npm run lint` and `npm run test`. A script that does not
-exist yet is skipped, as the hook does. Fix until all pass. Run them yourself:
-after the commit the tree is clean, and the hook skips them.
+Run the checks of the Stop hook (`.claude/hooks/stop-checks.mjs`) in every
+project (each top-level folder with a `package.json`): `npm run typecheck`,
+`npm run lint` and `npm run test` from inside the project's folder. A script
+that does not exist yet is skipped, as the hook does. If the task touched
+`.claude/hooks/`, also run `node --test ".claude/hooks/*.test.mjs"`. Fix until
+all pass. Run them yourself: after the commit the tree is clean, and the hook
+skips them.
 
 ## 6. Review
 
@@ -59,8 +62,8 @@ changing the code.
    the mark goes into the same commit.
 2. Make one commit with only the files of this task, with a single `-m` in
    Conventional Commits, in English, at most 72 characters. Scope: `api`
-   (`gift-message-api`), `app` (`gift-message-app`), `contracts`
-   (`packages/contracts`) or `harness` (tooling, `.claude/`, root config).
+   (`gift-message-api`), `app` (`gift-message-app`) or `harness` (tooling,
+   `.claude/`, root config).
 3. Never push.
 
 ## 8. Report and stop

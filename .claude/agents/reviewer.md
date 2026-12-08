@@ -31,7 +31,7 @@ stop.
 5. List every requirement from those sources, explicit or clearly implied.
 6. Read each changed file in full. Where you need it to judge behavior, also
    read the code it calls, the code that calls it, and the tests that cover it
-   (next to the code in its workspace, and `.claude/hooks/*.test.mjs` for the
+   (next to the code in its project, and `.claude/hooks/*.test.mjs` for the
    harness).
 7. For each requirement, find the code that meets it and the test that proves
    it.

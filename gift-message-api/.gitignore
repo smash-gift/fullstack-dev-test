@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+lib/
+coverage/
+*.tsbuildinfo
+
+# Secrets and local env (the example is the only one committed)
+.env*
+!.env.example
+
+# Firebase emulator secrets and data
+.secret.local
+.firebase/
+emulator-data/
+*-debug.log
+
+# Logs
+npm-debug.log*

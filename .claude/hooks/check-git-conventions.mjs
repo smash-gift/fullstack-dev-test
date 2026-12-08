@@ -18,7 +18,7 @@ const BRANCH_EXPECTED = `${SOLUTION_BRANCH}, or <type>/<short-description> with 
 const COMMIT_RE =
   /^(feat|fix|chore|refactor|test|docs|ci|build|perf)(?:\(([a-z0-9-]+)\))?: .+$/;
 // One per area of the repository; a change that spans them goes without one.
-const SCOPES = ['api', 'app', 'contracts', 'harness', 'docs'];
+const SCOPES = ['api', 'app', 'harness', 'docs'];
 const MAX_COMMIT_LENGTH = 72;
 
 const USE_M =

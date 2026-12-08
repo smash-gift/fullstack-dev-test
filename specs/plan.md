@@ -15,7 +15,7 @@ flowchart LR
   F -.->|LLM failed| C[Fallback catalog]
 ```
 
-- `packages/contracts`: the HTTP contract (Zod). The only place request, response and error shapes are declared.
+- No shared package: the API and the app are independent npm projects, and each declares the HTTP contract (Zod) on its own. `specs/spec.md` is the reference, kept in sync by hand.
 - `gift-message-api`: Firebase Cloud Functions (2nd gen), hexagonal. `domain` and `application` import nothing from Firebase, OpenAI or `infra`. `infra` holds the adapters. `entrypoints` wires HTTP to the use case. `composition-root.ts` builds everything by hand, with no DI container.
 - `gift-message-app`: Next.js App Router, feature-first (`features/gift-message/{api,model,use-cases,hooks,ui}`), container/view components, server state in React Query.
 - Local run: the Firebase Emulator Suite (Auth, Firestore, Functions) and the app in Docker Compose, project `demo-gift-message`, no Firebase account.
@@ -27,7 +27,7 @@ gift-message-api/src/
   domain/           gift-request.ts, suggestion-guardrails.ts, fallback-catalog.ts, errors.ts
   application/      ports.ts, retry-policy.ts, suggest-messages.ts
   infra/            config/, llm/ (openai, fake, prompts/), firestore/, auth/, memory/, logging/
-  entrypoints/      suggestions.function.ts, http-errors.ts
+  entrypoints/      contract.ts, suggestions.function.ts, http-errors.ts
   composition-root.ts
   index.ts
 ```
@@ -44,21 +44,44 @@ gift-message-app/src/
   components/ui/    shadcn/ui primitives
 ```
 
-## T01 Monorepo
+## T01 Repository setup
 
-- npm workspaces: `packages/*`, `gift-message-api`, `gift-message-app`. Node 20+ (`engines`, `.nvmrc`).
-- `tsconfig.base.json` (strict, `noUncheckedIndexedAccess`, `noImplicitOverride`), Prettier, `.editorconfig`, `.gitignore` (node_modules, .next, lib, dist, coverage, .env*, `.secret.local`, emulator data; keep `.env.example`).
-- Root scripts `lint`, `typecheck`, `test`, `format` run in every workspace with `--if-present`.
+- Two independent npm projects, `gift-message-api` and `gift-message-app`: no workspaces, no shared package. Each has its own dependencies and lockfile, its own `tsconfig.json` (strict, `noUncheckedIndexedAccess`, `noImplicitOverride`), its own Prettier with `format` and `format:check`, its own `.editorconfig`, `.gitattributes` (`eol=lf`) and `.nvmrc` (Node 22), and its own `.gitignore` (API: node_modules, lib, coverage, .env* keeping `.env.example`, `.secret.local`, emulator data, logs). T01 creates `gift-message-api` with an empty `src/index.ts`; T08 creates the app the same way.
+- The root holds only what belongs to the repository: `.claude/`, `CLAUDE.md`, `AGENTS.md`, `specs/`, `README.md`, and a `.gitignore` with `.claude/settings.local.json` (T07 adds the compose `.env`). No root `package.json`.
+- The Stop hook finds the projects itself (top-level folders with a `package.json`) and runs each one's `typecheck`, `lint` and `test` from its own folder. The hook tests run with `node --test ".claude/hooks/*.test.mjs"` (Node 22+).
+- The format hook uses the Prettier of the edited file's project; files outside a project are not formatted.
 - `AGENTS.md` (short, English) with the architecture rules every agent follows:
-  - `@gift/contracts` is the only source of the HTTP contract; both apps import it and never redeclare its types.
+  - The API and the app are independent projects and each declares the HTTP contract with Zod; `specs/spec.md` is the reference, and a contract change updates it and both sides by hand.
   - App: feature-first `features/<domain>/{api, model, use-cases, hooks, ui}`; `app` imports features and shared; features import shared and infra, never other features; shared and infra never import features. UI has no business logic; container (logic) and view (render) components, small (~150 lines). Server state only through React Query, no fetch in components; hooks named `use-<domain>-query`, `use-<domain>-mutation`, `use-<screen>-state`. The api layer only does HTTP and returns typed DTOs; validation and mapping live in use-cases. shadcn/ui files in `components/ui` are primitives.
   - API: hexagonal; `domain` and `application` never import Firebase, OpenAI or `infra`; adapters in `infra`; `entrypoints` only wire; manual composition root.
   - Forbidden: `any`, unexplained `eslint-disable`, `console.log` outside loggers, secrets in the client, stack traces in responses.
   - Done means lint, typecheck and tests pass.
 
-## T02 Contracts
+Changes (T01):
 
-`@gift/contracts`, consumed as TypeScript source (no build step), Zod 4:
+- Independent projects instead of npm workspaces with a shared
+  `packages/contracts`, with Prettier, `.editorconfig`, `.gitattributes`,
+  `.nvmrc` and the build entries of `.gitignore` in each project instead of at
+  the root, and no root `package.json`. Reason: user decision on 2026-12-08:
+  the API and the app stay separate wherever possible, each one runs its own
+  tools, and the contract is kept in sync by hand. The format hook, the Stop
+  hook (it now finds the projects) and the git hook's scopes (`contracts`
+  removed) follow.
+- The empty `gift-message-api/src/index.ts` comes in T01. Reason: the Stop
+  hook runs the API's `typecheck`, and tsc needs at least one input file. T03
+  and later fill the project in.
+- Added `.gitattributes` (`eol=lf`) in each project. Reason: with
+  `core.autocrlf=true` on Windows, files are checked out as CRLF, Prettier
+  flags them, and a shell script with CRLF breaks in the Linux container.
+- TypeScript is pinned to `~6.0`. Reason: typescript-eslint supports `<6.1.0`,
+  and TypeScript 7 (the native port) is not supported yet.
+- Node 22+ instead of 20+ (`.nvmrc` `22`). Reason: the hook tests pass a glob
+  to `node --test`, which Node expands only from 21 on, and Node 20 reached
+  end of life in April 2026.
+
+## T02 API contract
+
+The API's HTTP contract in `gift-message-api/src/entrypoints/contract.ts`, Zod 4, from `specs/spec.md` (FR-02, FR-03 and the error contract). The app declares its own copy in T09. (Changed in T01: this was the shared `@gift/contracts` package.)
 
 - `toneSchema`: `heartfelt | formal | funny`.
 - `suggestionRequestSchema`: `occasion`, `relationship` (trimmed, 2–50), `tone` (default `heartfelt`), `exclude` (up to 6 strings, up to 200 chars each, default `[]`).
@@ -66,6 +89,7 @@ gift-message-app/src/
 - `suggestionResponseSchema`: `{ requestId: uuid, source: llm | cache | fallback, suggestions: 2–3 }`.
 - `apiErrorSchema`: `{ error: { code: INVALID_INPUT | UNAUTHENTICATED | RATE_LIMITED | INTERNAL_ERROR, message }, requestId }`.
 - Inferred types exported for each.
+- The API's lint and test tooling, with `lint` and `test` scripts so the Stop hook starts checking the API: ESLint with typescript-eslint (no `any`, `eslint-disable` only with a description, no `console` outside the logger) and Vitest. (Added in T01: no task set them up, so `npm run lint` and `npm run test` checked nothing.)
 
 ## T03 Domain
 
@@ -109,10 +133,11 @@ gift-message-app/src/
 
 - `gift-message-api/firebase.json`: functions (source `.`, latest supported Node runtime) and emulators on `0.0.0.0`: auth 9099, firestore 8080, functions 5001, ui 4000. `.firebaserc` → `demo-gift-message`.
 - `gift-message-api/Dockerfile`: Node + JRE 21 + pinned `firebase-tools`; builds the TypeScript; the entrypoint writes `.secret.local` from `OPENAI_API_KEY` (empty → `LLM_PROVIDER=fake` with a clear warning) and runs `firebase emulators:start`.
-- Root `compose.yaml` with the `firebase` service and a healthcheck; root `.env.example`.
+- Root `compose.yaml` with the `firebase` service and a healthcheck; root `.env.example`, and `.env` added to the root `.gitignore`.
 
 ## T08 App scaffold
 
+- `gift-message-app` is an independent npm project like the API (see T01): its own lockfile, `tsconfig.json`, Prettier with `format`/`format:check`, `.editorconfig`, `.gitattributes`, `.nvmrc` and `.gitignore`. The Stop hook picks it up once it has a `package.json`.
 - Next.js (latest stable, App Router, `src/`, `@/*`), React 19, Tailwind v4, shadcn/ui (button, card, input, label, select, toggle-group, skeleton, alert, badge, sonner, form).
 - React Query provider (mutations `retry: 0`: retries belong to the API).
 - `infra/config/env.ts` (server-only): `SUGGESTIONS_API_URL`. `env.client.ts`: `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_API_KEY` (any value in the emulator), `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL`.
@@ -120,7 +145,7 @@ gift-message-app/src/
 
 ## T09 Feature gift-message
 
-- `model/`: contract types, options (occasions, relationships, tones), screen state as a discriminated union (`idle | loading | success | fallback | error`).
+- `model/`: the app's own copy of the contract (Zod schemas and types from `specs/spec.md`, the same shapes as the API's `contract.ts`), options (occasions, relationships, tones), screen state as a discriminated union (`idle | loading | success | fallback | error`).
 - `use-cases/`: `build-suggestion-request` (normalize and validate), `map-api-error` (friendly message and `canRetry`; 429 uses `Retry-After`; 401 renews the token once; 502 is "unavailable").
 - `api/gift-message-api.ts`: POST `/api/suggestions` with the bearer token, validates the body, throws a typed `GiftMessageApiError(status, code, retryAfterSeconds)`.
 - `hooks/`: `use-gift-suggestions-mutation`; `use-gift-message-state` (react-hook-form + zodResolver, derived screen state, `submit`, `retry`, `requestDifferentOnes` sending the messages on screen as `exclude` up to 6, `copyToClipboard`; changing any input resets `exclude`).

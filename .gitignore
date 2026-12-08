@@ -1,0 +1,3 @@
+# Only what belongs to the repository itself: each project ignores its own
+# dependencies, build output and env files in its own .gitignore.
+.claude/settings.local.json
