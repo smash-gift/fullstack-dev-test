@@ -140,6 +140,16 @@ describe("createGeminiLlmProvider: failures", () => {
     expect(await generate()).toEqual({ ok: false, error: { kind: "config", status } });
   });
 
+  it("maps HTTP 408 to timeout, not config", async () => {
+    reply(apiError(408), 408);
+    expect(await generate()).toEqual({ ok: false, error: { kind: "timeout" } });
+  });
+
+  it("maps HTTP 499 (cancelled upstream) to unavailable, not config", async () => {
+    reply(apiError(499), 499);
+    expect(await generate()).toEqual({ ok: false, error: { kind: "unavailable", status: 499 } });
+  });
+
   it("maps a network error to unavailable with a single request", async () => {
     server.use(http.post(API, () => HttpResponse.error()));
     expect(await generate()).toEqual({ ok: false, error: { kind: "unavailable" } });

@@ -14,10 +14,10 @@ blob-report/
 
 # Env
 .env
-.env.local
+.env.*
+!.env.example
 
-# Personal Claude Code instructions
-CLAUDE.local.md
+# Local Claude Code settings
 .claude/settings.local.json
 
 # OS / editors

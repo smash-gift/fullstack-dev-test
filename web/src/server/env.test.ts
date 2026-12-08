@@ -19,4 +19,8 @@ describe("getServerEnv", () => {
   it("rejects an invalid URL", () => {
     expect(() => getServerEnv({ API_BASE_URL: "not a url" })).toThrow(/API_BASE_URL/);
   });
+
+  it("rejects a URL without an http(s) scheme", () => {
+    expect(() => getServerEnv({ API_BASE_URL: "backend:4000" })).toThrow(/API_BASE_URL/);
+  });
 });

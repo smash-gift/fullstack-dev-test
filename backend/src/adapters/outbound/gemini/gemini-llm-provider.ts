@@ -76,7 +76,9 @@ function toFailure(error: unknown): LlmFailure {
       ? { kind: "rate_limited" }
       : { kind: "rate_limited", retryAfterMs };
   }
-  if (status >= 500) return { kind: "unavailable", status };
+  // 408 and 499 are transient upstream conditions, not a problem with our key or request.
+  if (status === 408) return { kind: "timeout" };
+  if (status >= 500 || status === 499) return { kind: "unavailable", status };
   return { kind: "config", status };
 }
 

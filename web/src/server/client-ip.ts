@@ -11,6 +11,10 @@ import { isIP } from "node:net";
  *
  * Without a proxy in front of Next, a client that sends its own header still chooses the value:
  * Route Handlers have no access to the socket.
+ *
+ * A malformed last entry yields `undefined`, and the backend then counts the request against
+ * this container's address. Only clients that sent a malformed header share that bucket:
+ * Next fills a missing header from the socket, so well-behaved clients always have an address.
  */
 export function clientIp(headers: Headers): string | undefined {
   const closest = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();

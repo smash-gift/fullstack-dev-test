@@ -61,6 +61,7 @@ Everything else stays in its own package.
 | LLM | Google Gemini via `@google/genai`, model `gemini-3.6-flash` (D2) |
 | JSON Schema from Zod | Zod's native `z.toJSONSchema()` (`zod-to-json-schema` does not convert Zod 4 schemas) |
 | Redis client | `redis` (node-redis) |
+| HTTP keep-alive | `undici` (added after phase 1): the only way to set the dispatcher of Node's built-in fetch, used by `@google/genai`, so idle Gemini connections stay open for 30 s |
 | Rate limiting | `express-rate-limit` + `rate-limit-redis` |
 | Frontend | Next.js (App Router), React, Tailwind CSS, shadcn/ui (D15) |
 | Tests | Vitest, Supertest, MSW, Testing Library + user-event + jsdom, Playwright + `@axe-core/playwright` |
@@ -333,7 +334,7 @@ type LlmFailure =
 | Next Route Handler → backend | 9000 ms |
 | Browser → Route Handler | 10000 ms |
 
-- **Why 6000 ms:** a cold connection to Gemini was measured to cost ~2.5 s, which put 4000 ms right on the typical request time; the backend also keeps idle connections open for 60 s.
+- **Why 6000 ms:** a cold connection to Gemini was measured to cost ~2.5 s, which put 4000 ms right on the typical request time; the backend also keeps idle connections open for 30 s, under typical server-side idle timeouts so a closed socket is not reused.
 - **Retry budget:** the retry happens only if at least 1000 ms remain in the request deadline. The second attempt's timeout is `min(LLM_TIMEOUT_MS, remaining)`.
 - **No retry on `timeout`:** it was tried and measured (5 retries, 0 rescued; failures came in clusters with 503/429), then reverted because it only made fallbacks slower and spent extra quota.
 - **Missing key:** the backend starts anyway and logs a warning at startup that it will only serve fallback.

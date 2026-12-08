@@ -98,12 +98,18 @@ export function createGenerateSuggestions(deps: GenerateSuggestionsDeps): Genera
       normalizeKeyPart(relationship),
     ].join(":");
 
-    /** Pool errors never fail the request: they are logged and yield `undefined`. */
+    /**
+     * Pool errors never fail the request: they are logged and yield `undefined`. A read counts
+     * against the request deadline; a write runs after the answer, so it gets the full budget.
+     */
     const usePool = async <T>(
       operation: "read" | "write",
       run: () => Promise<T>,
     ): Promise<T | undefined> => {
-      const timeoutMs = Math.max(0, Math.min(POOL_TIMEOUT_MS, deadlineAt - clock.now()));
+      const timeoutMs =
+        operation === "write"
+          ? POOL_TIMEOUT_MS
+          : Math.max(0, Math.min(POOL_TIMEOUT_MS, deadlineAt - clock.now()));
       try {
         return await withTimeout(run(), timeoutMs);
       } catch (err) {
@@ -157,7 +163,8 @@ export function createGenerateSuggestions(deps: GenerateSuggestionsDeps): Genera
       return fallback();
     }
 
-    await usePool("write", () => pool.add(key, suggestions, config.poolTtlSeconds));
+    // Not awaited: storing never delays the answer, and usePool never rejects.
+    void usePool("write", () => pool.add(key, suggestions, config.poolTtlSeconds));
     return { result: { source: "llm", suggestions }, cache: "MISS" };
   };
 }

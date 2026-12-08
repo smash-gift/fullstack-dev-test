@@ -119,10 +119,35 @@ describe("POST /api/suggestions", () => {
     expect(response.headers.get("x-request-id")).toBe(body.requestId);
   }
 
+  const loggedCause = () =>
+    JSON.parse(String(vi.mocked(console.error).mock.calls.at(-1)?.[0])).cause as string;
+
   it("answers 503 UPSTREAM_UNAVAILABLE when the backend is unreachable", async () => {
     server.use(http.post(ENDPOINT, () => HttpResponse.error()));
 
     await expectUnavailable(await POST(incoming()));
+    expect(loggedCause()).toBe("network");
+  });
+
+  it("answers in the contract shape when the request body cannot be read", async () => {
+    const seen = captureBackendRequest();
+    const broken = new Request("http://web.test/api/suggestions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: new ReadableStream({ start: (controller) => controller.error(new Error("aborted")) }),
+      duplex: "half",
+    } as RequestInit);
+
+    await expectUnavailable(await POST(broken));
+    expect(loggedCause()).toBe("request_body");
+    expect(seen.body).toBeUndefined();
+  });
+
+  it("logs a bad API_BASE_URL as a configuration error, not an outage", async () => {
+    vi.stubEnv("API_BASE_URL", "backend:4000");
+
+    await expectUnavailable(await POST(incoming()));
+    expect(loggedCause()).toBe("config");
   });
 
   it("answers 503 when the backend takes longer than 9 seconds", async () => {
@@ -136,6 +161,7 @@ describe("POST /api/suggestions", () => {
     await vi.advanceTimersByTimeAsync(1);
 
     await expectUnavailable(await pending);
+    expect(loggedCause()).toBe("timeout");
   });
 
   it.each([

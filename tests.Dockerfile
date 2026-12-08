@@ -8,5 +8,10 @@ COPY contracts/package.json contracts/
 COPY backend/package.json backend/
 COPY web/package.json web/
 RUN npm ci
-COPY . .
+# Explicit paths only: nothing else from the repository root goes into the image.
+COPY tsconfig.base.json eslint.config.js vitest.config.ts .prettierrc ./
+COPY scripts/ scripts/
+COPY contracts/ contracts/
+COPY backend/ backend/
+COPY web/ web/
 CMD ["sh", "-c", "npm run typecheck && npm run lint && npm test"]

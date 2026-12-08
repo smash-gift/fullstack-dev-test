@@ -291,6 +291,41 @@ describe("message pool", () => {
     await expect(pending).resolves.toMatchObject({ result: { source: "llm" }, cache: "MISS" });
   });
 
+  it("stores messages that arrive right at the deadline, without delaying the answer", async () => {
+    const slowWrites: SuggestionPool = {
+      size: (key) => pool.size(key),
+      sample: (key, count) => pool.sample(key, count),
+      add: (key, messages, ttl) =>
+        new Promise((resolve) => setTimeout(() => resolve(pool.add(key, messages, ttl)), 50)),
+    };
+    const failsAt =
+      (ms: number): ScriptedCall =>
+      () =>
+        new Promise((resolve) => setTimeout(() => resolve(fail({ kind: "unavailable" })), ms));
+    const succeedsAt =
+      (ms: number): ScriptedCall =>
+      () =>
+        new Promise((resolve) => setTimeout(() => resolve(succeed(batch(1))), ms));
+    const { llm, generate } = setup([failsAt(3900), succeedsAt(3790)], slowWrites, {
+      next: () => 0.5, // a 300 ms backoff
+    });
+    let done = false;
+    const pending = generate(input).finally(() => {
+      done = true;
+    });
+    await advance(3900);
+    await advance(300);
+    await advance(3790);
+    expect(llm.calls).toHaveLength(2);
+    expect(done).toBe(true);
+    expect(clock.now()).toBe(7990);
+    await expect(pending).resolves.toMatchObject({ result: { source: "llm" }, cache: "MISS" });
+
+    await advance(50);
+    expect(await pool.size(KEY)).toBe(3);
+    expect(entries("pool error")).toHaveLength(0);
+  });
+
   it("treats a full pool that yields too few members as a miss", async () => {
     const { generate } = setup([succeed(batch(1))], {
       size: async () => 9,
