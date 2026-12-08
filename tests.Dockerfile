@@ -9,7 +9,8 @@ COPY backend/package.json backend/
 COPY web/package.json web/
 RUN npm ci
 # Explicit paths only: nothing else from the repository root goes into the image.
-COPY tsconfig.base.json eslint.config.js vitest.config.ts .prettierrc ./
+# SPEC.md is read by the prompt test.
+COPY tsconfig.base.json eslint.config.js vitest.config.ts .prettierrc SPEC.md ./
 COPY scripts/ scripts/
 COPY contracts/ contracts/
 COPY backend/ backend/
