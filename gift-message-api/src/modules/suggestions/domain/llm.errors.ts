@@ -1,6 +1,6 @@
 import { AppError } from '../../../shared/errors/app.error.js';
 
-export type LlmFailureKind =
+type LlmFailureKind =
   | 'timeout'
   | 'rate_limited'
   | 'unavailable'

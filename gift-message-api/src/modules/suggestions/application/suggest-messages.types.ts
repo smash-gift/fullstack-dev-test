@@ -38,7 +38,7 @@ export interface SuggestMessagesCommand {
   requestId: string;
 }
 
-export type SuggestionSource = 'llm' | 'cache' | 'fallback';
+type SuggestionSource = 'llm' | 'cache' | 'fallback';
 
 export interface SuggestMessagesResult {
   requestId: string;
