@@ -9,6 +9,7 @@ Every npm command runs inside a project (`gift-message-api`, and
 - Run the API: TODO (T07: `docker compose up` starts the Firebase emulators)
 - Run the app: TODO (T08; joins `docker compose up` in T10)
 - Tests: `npm run test` (the API has it from T02)
+- Firestore adapter tests (API, Java 21+): `npm run test:emulator`
 - Lint: `npm run lint` (the API has it from T02)
 - Typecheck: `npm run typecheck`
 - Format: `npm run format`; check only: `npm run format:check`
@@ -36,6 +37,10 @@ Anything that is not obvious from the code goes here.
   a project (`specs/`, root docs, `.claude/`) are not formatted.
 - Prettier reads only the `.gitignore` of the folder it runs in, so a
   project's build output goes in that project's own `.gitignore`.
+- The API's `npm run test` skips the Firestore suite of
+  `src/infra/stores.test.ts`; `npm run test:emulator` runs it against the
+  Firestore emulator. firebase-tools refuses Java below 21: without it, run it
+  in a container with JRE 21.
 - The HTTP contract is declared twice on purpose (the API's `contract.ts` and
   the app's `model/`). Change `specs/spec.md` and both sides together.
 

@@ -130,6 +130,13 @@ Changes (T04):
 - `infra/logging/`: `firebase-functions` logger with structured objects; never the token or the key.
 - Firestore adapters are tested against the emulator (`test:emulator` with `firebase emulators:exec`).
 
+Changes (T05):
+
+- A 429 with the code `insufficient_quota` maps to `LlmConfigurationError`:
+  not retried and logged as an error, although FR-09 counts 429 as
+  transient. Reason: an account out of credit does not recover by waiting;
+  user decision on 2026-12-08.
+
 ## T06 Cloud Function
 
 - `entrypoints/http-errors.ts`: pure `toHttpResponse(error, requestId)`: 400 `INVALID_INPUT`, 401 `UNAUTHENTICATED`, 429 `RATE_LIMITED` + `Retry-After`, anything else 500 `INTERNAL_ERROR` with a generic message.
