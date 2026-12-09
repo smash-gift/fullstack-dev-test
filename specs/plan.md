@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 - No shared package: the API and the app are independent npm projects, and each declares the HTTP contract (Zod) on its own. `specs/spec.md` is the reference, kept in sync by hand.
-- `gift-message-api`: Firebase Cloud Functions (2nd gen), hexagonal. `domain` and `application` import nothing from Firebase, OpenAI or `infra`. `infra` holds the adapters. `entrypoints` wires HTTP to the use case. `composition-root.ts` builds everything by hand, with no DI container.
+- `gift-message-api`: Firebase Cloud Functions (2nd gen), modular and hexagonal. Each module under `src/modules/` has `domain`, `application` (with `ports/`), `infra` and `http`; `domain` and `application` import nothing from Firebase, OpenAI or `infra`. `shared/` holds what every module uses (errors, logging, time), `config/` the params. `composition-root.ts` builds everything by hand, with no DI container.
 - `gift-message-app`: Next.js App Router, feature-first (`features/gift-message/{api,model,use-cases,hooks,ui}`), container/view components, server state in React Query.
 - Local run: the Firebase Emulator Suite (Auth, Firestore, Functions) and the app in Docker Compose, project `demo-gift-message`, no Firebase account.
 
@@ -24,13 +24,31 @@ flowchart LR
 
 ```
 gift-message-api/src/
-  domain/           gift-request.ts, suggestion-guardrails.ts, fallback-catalog.ts, errors.ts
-  application/      ports.ts, retry-policy.ts, suggest-messages.ts
-  infra/            config/, llm/ (openai, fake, prompts/), firestore/, auth/, memory/, logging/
-  entrypoints/      contract.ts, suggestions.function.ts, http-errors.ts
+  modules/
+    suggestions/
+      domain/        gift-request.ts, gift-request.types.ts, message-key.ts,
+                     suggestion-guardrails.ts, fallback-catalog.ts, llm.errors.ts
+      application/   ports/ (message-generator, suggestion-cache), retry-policy.ts,
+                     suggest-messages.use-case.ts, suggest-messages.types.ts, suggestion-log.ts
+      infra/         openai/ (generator, error mapper, prompts/), fake/, firestore/, memory/
+      http/          contract.ts, contract.types.ts, suggestions.handler.ts, http-errors.ts
+      suggestions.module.ts
+    auth/            domain/ (unauthenticated.error), application/ports/, infra/ (firebase, in-memory)
+    rate-limit/      domain/ (fixed-window, rate-limited.error), application/ports/, infra/ (firestore, in-memory)
+  shared/            errors/, logging/, time/
+  config/            params.ts, app-config.types.ts, load-config.ts
   composition-root.ts
-  index.ts
+  index.ts           registers the Cloud Functions
 ```
+
+Changes (after T05):
+
+- Modules instead of one folder per layer, one concept per file and short
+  functions (rules in `AGENTS.md`). Reason: user decision on 2026-12-08; the
+  layer folders spread one feature over four places, and files mixed classes,
+  types and helpers. The code of T03 to T05 moved with no change in behavior,
+  so the sections below keep their original paths. `test:emulator` now runs
+  the whole suite against the emulator.
 
 ### App layout
 
@@ -139,8 +157,10 @@ Changes (T05):
 
 ## T06 Cloud Function
 
-- `entrypoints/http-errors.ts`: pure `toHttpResponse(error, requestId)`: 400 `INVALID_INPUT`, 401 `UNAUTHENTICATED`, 429 `RATE_LIMITED` + `Retry-After`, anything else 500 `INTERNAL_ERROR` with a generic message.
-- `entrypoints/suggestions.function.ts`: `onRequest` (2nd gen), `secrets: [OPENAI_API_KEY]`, `timeoutSeconds` above the LLM budget, CORS off (only the Next.js server calls it). POST only (405 otherwise). Request id from a valid `x-request-id` or a new uuid, echoed in header and body. Bearer token → uid. Body validated with the contract. Logic lives in `createSuggestionsHandler(deps)` so tests use fake req/res; the function file only wires it.
+- `modules/suggestions/http/http-errors.ts`: pure `toHttpResponse(error, requestId)`: 400 `INVALID_INPUT`, 401 `UNAUTHENTICATED`, 429 `RATE_LIMITED` + `Retry-After`, anything else 500 `INTERNAL_ERROR` with a generic message.
+- `modules/suggestions/http/suggestions.handler.ts`: `createSuggestionsHandler(deps)`, so tests use fake req/res. POST only (405 otherwise). Request id from a valid `x-request-id` or a new uuid, echoed in header and body. Bearer token → uid. Body validated with the contract.
+- `modules/suggestions/suggestions.module.ts`: a plain factory that builds the module's use case and handler from the config and the adapters (the role of a Nest `@Module`, without decorators). `composition-root.ts` picks the adapters (OpenAI or fake, Firestore) and calls it.
+- `index.ts` registers the function and only wires it: `onRequest` (2nd gen), `secrets: [OPENAI_API_KEY]`, `timeoutSeconds` above the LLM budget, CORS off (only the Next.js server calls it), with the handler from `composition-root.ts`.
 
 ## T07 Emulator and Docker
 

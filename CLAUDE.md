@@ -37,10 +37,10 @@ Anything that is not obvious from the code goes here.
   a project (`specs/`, root docs, `.claude/`) are not formatted.
 - Prettier reads only the `.gitignore` of the folder it runs in, so a
   project's build output goes in that project's own `.gitignore`.
-- The API's `npm run test` skips the Firestore suite of
-  `src/infra/stores.test.ts`; `npm run test:emulator` runs it against the
-  Firestore emulator. firebase-tools refuses Java below 21: without it, run it
-  in a container with JRE 21.
+- The API's `npm run test` skips the Firestore suites (they need
+  `FIRESTORE_EMULATOR_HOST`); `npm run test:emulator` runs the whole suite
+  against the Firestore emulator. firebase-tools refuses Java below 21: without
+  it, run it in a container with JRE 21.
 - The HTTP contract is declared twice on purpose (the API's `contract.ts` and
   the app's `model/`). Change `specs/spec.md` and both sides together.
 

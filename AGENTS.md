@@ -11,17 +11,30 @@ Rules every agent follows in this repository. `specs/plan.md` has the details.
 ## Contract
 
 - There is no shared contract package. The API declares the HTTP contract
-  with Zod in `src/entrypoints/contract.ts`, and the app declares its own copy
+  with Zod in `src/modules/suggestions/http/contract.ts`, and the app declares
+  its own copy
   in `features/gift-message/model/`.
 - `specs/spec.md` is the reference. A contract change updates `spec.md` and
   both sides in the same task, by hand.
 
 ## API (`gift-message-api`)
 
-- Hexagonal. `domain` and `application` never import Firebase, OpenAI or
-  `infra`.
-- Adapters live in `infra`. `entrypoints` only wire HTTP to the use case.
-- `composition-root.ts` builds everything by hand, with no DI container.
+- Modular and hexagonal: `src/modules/<module>/{domain, application, infra,
+  http}`, plus `src/shared/` and `src/config/`.
+- `domain` and `application` never import Firebase, OpenAI or `infra`. Ports
+  live in `application/ports/`, adapters in `infra/`, and `http/` only wires
+  HTTP to the use case.
+- A module imports `shared/` and another module's ports, domain types and
+  errors, never its `infra`. `shared/` never imports a module.
+- `config/`, `composition-root.ts` and `index.ts` (which registers the Cloud
+  Functions) build and wire everything by hand, with no DI container. Modules
+  never import them.
+- One concept per file, named by suffix: `.use-case.ts`, `.port.ts`,
+  `.types.ts`, `.error.ts` or `.errors.ts`, `.mapper.ts`, `.handler.ts`,
+  `.module.ts`. Exported types go in a `.types.ts`; a port keeps the types of
+  its methods, and an errors file its codes. Private helpers stay in the file
+  that uses them.
+- Functions stay short and do one thing.
 
 ## App (`gift-message-app`)
 

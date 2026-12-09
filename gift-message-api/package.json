@@ -6,7 +6,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-gift-message \"vitest run src/infra/stores.test.ts\"",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-gift-message \"vitest run\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
