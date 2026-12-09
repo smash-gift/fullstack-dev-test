@@ -29,7 +29,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
   Done: the page works on mobile and desktop.
 - [x] T10 Route Handler proxy to the function (FR-18).
   Done: 400 without calling the function, token forwarded, 200/401/429 passed through, 502 when the function is down. The web service joins `compose.yaml`.
-- [ ] T11 Web tests: model rules (request building, error mapping), page states, Route Handler.
+- [x] T11 Web tests: model rules (request building, error mapping), page states, Route Handler.
 
 ## Quality and docs
 
