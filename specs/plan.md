@@ -162,6 +162,12 @@ Changes (T05):
 - `modules/suggestions/suggestions.module.ts`: a plain factory that builds the module's use case and handler from the config and the adapters (the role of a Nest `@Module`, without decorators). `composition-root.ts` picks the adapters (OpenAI or fake, Firestore) and calls it.
 - `index.ts` registers the function and only wires it: `onRequest` (2nd gen), `secrets: [OPENAI_API_KEY]`, `timeoutSeconds` above the LLM budget, CORS off (only the Next.js server calls it), with the handler from `composition-root.ts`.
 
+Changes (T06):
+
+- `http/http-error.mapper.ts` instead of `http/http-errors.ts`. Reason:
+  `AGENTS.md` names a mapper file with the `.mapper.ts` suffix, as in
+  `openai-error.mapper.ts`; user decision on 2026-12-08.
+
 ## T07 Emulator and Docker
 
 - `gift-message-api/firebase.json`: functions (source `.`, latest supported Node runtime) and emulators on `0.0.0.0`: auth 9099, firestore 8080, functions 5001, ui 4000. `.firebaserc` → `demo-gift-message`.

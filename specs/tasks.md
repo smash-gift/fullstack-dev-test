@@ -17,7 +17,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
   Done: unit tests for the happy path, cache hit, exclude skipping the cache, each failure kind falling back, fallback not cached, backoff and budget, rate limit refusing before the LLM.
 - [x] T05 Outbound adapters: OpenAI generator with structured output and versioned prompt, fake generator, Firestore cache and rate limit stores, in-memory versions for tests, logger, params (FR-05, FR-06, FR-13 to FR-15).
   Done: unit tests for error mapping, fake modes, and that user input never reaches the system prompt; Firestore adapters tested against the emulator.
-- [ ] T06 Cloud Function: HTTP function, token verification, request id, CORS off, error mapping (FR-01, FR-02, FR-04).
+- [x] T06 Cloud Function: HTTP function, token verification, request id, CORS off, error mapping (FR-01, FR-02, FR-04).
   Done: tests of the handler for 200, cache, fallback, 400, 401, 429 and 500.
 - [ ] T07 Emulator and Docker: `firebase.json`, `demo-` project, secrets for the emulator, Dockerfile for the emulator suite, `compose.yaml` (FR-20).
   Done: `docker compose up` serves the function and a `curl` with an emulator token gets suggestions.
