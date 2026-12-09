@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "evals": "tsx --env-file-if-exists=../.env scripts/evals.ts",
     "test:emulator": "firebase emulators:exec --only firestore --project demo-gift-message \"vitest run\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -22,6 +23,7 @@
     "eslint": "^10.16.0",
     "firebase-tools": "^15.38.1",
     "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"

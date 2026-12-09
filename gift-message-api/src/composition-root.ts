@@ -43,7 +43,8 @@ function buildSuggestionsDeps() {
   };
 }
 
-function createGenerator(llm: LlmConfig): MessageGenerator {
+// Exported for the evals script, so it runs the same generator as the function.
+export function createGenerator(llm: LlmConfig): MessageGenerator {
   if (llm.provider === 'fake') return new FakeGenerator(llm.fakeMode);
   const client = new OpenAI({ apiKey: openAiApiKey.value() });
   return new OpenAiGenerator(client, llm.openAi);

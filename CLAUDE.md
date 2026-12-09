@@ -23,6 +23,9 @@ Every npm command runs inside a project (`gift-message-api`, and
 - End-to-end (app, stack up with `LLM_PROVIDER=fake`): `npm run test:e2e`;
   for the fallback test, `FAKE_LLM_MODE=server_error` on both the stack and
   the run (first time: `npx playwright install chromium`)
+- Prompt evals (API): `npm run evals`, with the root `.env` (a real key, or
+  `LLM_PROVIDER=fake`); `EVALS_RUNS` sets the runs per case (default 3). It
+  writes `scripts/evals-results/<promptVersion>.json`
 - Lint: `npm run lint` (the API has it from T02)
 - Typecheck: `npm run typecheck`
 - Format: `npm run format`; check only: `npm run format:check`
