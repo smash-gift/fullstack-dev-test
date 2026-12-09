@@ -20,6 +20,9 @@ Every npm command runs inside a project (`gift-message-api`, and
 - Firestore adapter tests (API, Java 21+): `npm run test:emulator`; without
   Java 21, from the root:
   `docker compose run --rm --build --entrypoint npm firebase run test:emulator`
+- End-to-end (app, stack up with `LLM_PROVIDER=fake`): `npm run test:e2e`;
+  for the fallback test, `FAKE_LLM_MODE=server_error` on both the stack and
+  the run (first time: `npx playwright install chromium`)
 - Lint: `npm run lint` (the API has it from T02)
 - Typecheck: `npm run typecheck`
 - Format: `npm run format`; check only: `npm run format:check`

@@ -18,3 +18,7 @@ npm-debug.log*
 .DS_Store
 *.pem
 .vercel
+
+# Playwright output
+test-results/
+playwright-report/

@@ -33,7 +33,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 
 ## Quality and docs
 
-- [ ] T12 Playwright: Birthday + Friend against the emulator with the fake provider, plus the fallback state.
+- [x] T12 Playwright: Birthday + Friend against the emulator with the fake provider, plus the fallback state.
 - [ ] T13 Prompt evals script (FR-21).
 - [ ] T14 README: run instructions, architecture diagram, decisions and trade-offs, cost and caching, AI usage.
 - [ ] T15 Final check: every acceptance item in `spec.md`, open the PR.

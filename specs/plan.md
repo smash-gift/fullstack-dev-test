@@ -265,6 +265,16 @@ Vitest + Testing Library (jsdom), queries by role and label: the model rules (`b
 
 Playwright against `docker compose` with the fake provider: Birthday + Friend shows 3 suggestions; with the fake in a failure mode the fallback notice shows.
 
+Changes (T12):
+
+- The suite lives in `gift-message-app/e2e/` (`npm run test:e2e`) and runs
+  against a stack already up, started with `LLM_PROVIDER=fake`. The emulator
+  reads `FAKE_LLM_MODE` when it starts, so one run covers one mode: the tests
+  read the same variable, and the fallback test runs only when it names a
+  failure mode (`FAKE_LLM_MODE=server_error` for both `docker compose up` and
+  `npm run test:e2e`). The fallback test uses another pair, so a cached ok
+  answer cannot hide it. User decision on 2026-12-09.
+
 ## T13 Prompt evals
 
 `gift-message-api/scripts/evals.ts` and `evals.dataset.json` (~15 cases: common pairs, each tone, accents, one with `exclude`, three prompt injection attempts). Runs each case N times against the configured generator, checks the guardrails, measures latency and tokens, prints pass rate, failure reasons, p50/p95 latency and estimated cost, and saves `scripts/evals-results/<promptVersion>.json`.
