@@ -1,0 +1,55 @@
+services:
+  firebase:
+    build: ./gift-message-api
+    # Reaps the emulators' child processes and passes the stop signal on.
+    init: true
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # The code has no default model: it is chosen where the API runs.
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      FAKE_LLM_MODE: ${FAKE_LLM_MODE:-}
+    ports:
+      - '4000:4000' # Emulator UI
+      - '5001:5001' # Functions
+      - '8080:8080' # Firestore
+      - '9099:9099' # Auth
+      # Hub, logging and Firestore websocket: the UI's browser side uses them.
+      - '4400:4400'
+      - '4500:4500'
+      - '9150:9150'
+    healthcheck:
+      # Healthy once the Functions emulator has loaded the function.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:5001/backends')
+          .then((res) => res.json())
+          .then(({ backends }) => backends.some((b) =>
+          b.functionTriggers.some((t) => t.entryPoint === 'suggestions')))
+          .then((loaded) => process.exit(loaded ? 0 : 1),
+          () => process.exit(1))
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+
+  web:
+    build:
+      context: ./gift-message-app
+      args:
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-gift-message
+        # Any value works with the Auth emulator.
+        NEXT_PUBLIC_FIREBASE_API_KEY: demo-api-key
+        # The browser signs in, so it needs the address the host publishes.
+        NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://localhost:9099
+    init: true
+    environment:
+      # The server reaches the function over the compose network.
+      SUGGESTIONS_API_URL: http://firebase:5001/demo-gift-message/us-central1/suggestions
+    ports:
+      - '3000:3000'
+    depends_on:
+      firebase:
+        condition: service_healthy

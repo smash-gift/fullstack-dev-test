@@ -1,0 +1,4 @@
+# .gitignore is already honored; npm writes the lockfile, not us.
+package-lock.json
+# Written by npm run evals.
+scripts/evals-results/
