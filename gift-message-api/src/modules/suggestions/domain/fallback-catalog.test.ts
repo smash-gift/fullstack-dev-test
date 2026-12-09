@@ -4,15 +4,15 @@ import { GiftRequest } from './gift-request.js';
 import { checkSuggestions } from './suggestion-guardrails.js';
 
 const request = (occasion: string, tone: string, exclude: string[] = []) =>
-  GiftRequest.create({ occasion, relationship: 'friend', tone, exclude });
+  GiftRequest.create({ occasion, relationship: 'mother', tone, exclude });
 
 const occasions = [
   'birthday',
   'wedding',
-  'thank you',
+  'thank_you',
   'graduation',
-  'new baby',
-  'anniversary',
+  'baby_shower',
+  'wedding_anniversary',
 ];
 const tones = ['heartfelt', 'formal', 'funny'];
 
@@ -34,7 +34,21 @@ describe('fallbackMessages', () => {
     },
   );
 
-  test('uses the generic set for an unknown occasion, in the tone asked', () => {
+  test.each(tones)('%s: the generic set passes the guardrails', (tone) => {
+    const generic = request('retirement', tone);
+
+    expect(checkSuggestions(fallbackMessages(generic), generic)).toEqual({
+      ok: true,
+    });
+  });
+
+  test('typed free text gets the same generic set as a listed occasion without its own', () => {
+    expect(fallbackMessages(request('Bodas de prata', 'formal'))).toEqual(
+      fallbackMessages(request('retirement', 'formal')),
+    );
+  });
+
+  test('uses the generic set for an occasion with no messages of its own, in the tone asked', () => {
     const heartfelt = fallbackMessages(request('retirement', 'heartfelt'));
 
     expect(heartfelt).toHaveLength(3);

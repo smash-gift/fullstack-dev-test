@@ -40,8 +40,8 @@ const ANSWER: GeneratedMessages = {
 const input = (
   overrides: Partial<GiftRequestInput> = {},
 ): GiftRequestInput => ({
-  occasion: 'Birthday',
-  relationship: 'Friend',
+  occasion: 'birthday',
+  relationship: 'female_friend',
   tone: 'heartfelt',
   exclude: [],
   ...overrides,

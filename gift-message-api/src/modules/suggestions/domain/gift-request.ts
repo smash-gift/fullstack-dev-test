@@ -1,17 +1,21 @@
 import { ValidationError } from '../../../shared/errors/validation.error.js';
 import {
   type GiftRequestInput,
-  type Tone,
+  OCCASIONS,
+  RELATIONSHIPS,
   TONES,
+  type Tone,
 } from './gift-request.types.js';
 import { messageKey } from './message-key.js';
 
+// Free text, when the user types something outside the lists.
 // \p{M}: lower-casing can split a letter, as 'İ' becomes 'i' plus a mark.
 const LABEL = /^(?=.*\p{L})[\p{L}\p{M}' -]{2,50}$/u;
 const MAX_EXCLUDE = 6;
 const MAX_EXCLUDE_LENGTH = 200;
 
 export class GiftRequest {
+  // Occasion and relationship: an id from the list, or normalized free text.
   private constructor(
     readonly occasion: string,
     readonly relationship: string,
@@ -21,9 +25,9 @@ export class GiftRequest {
 
   static create(input: GiftRequestInput): GiftRequest {
     return new GiftRequest(
-      normalizeLabel('occasion', input.occasion),
-      normalizeLabel('relationship', input.relationship),
-      parseTone(input.tone),
+      parseLabel('occasion', OCCASIONS, input.occasion),
+      parseLabel('relationship', RELATIONSHIPS, input.relationship),
+      parseOneOf('tone', TONES, input.tone),
       checkExclude(input.exclude),
     );
   }
@@ -44,24 +48,33 @@ export class GiftRequest {
   }
 }
 
-function normalizeLabel(field: string, raw: string): string {
+// An id from the list, or free text that the rule accepts, normalized.
+function parseLabel(
+  field: string,
+  ids: readonly string[],
+  raw: string,
+): string {
   const label = messageKey(raw.normalize('NFC'))
     // iOS keyboards type a curly apostrophe.
     .replaceAll('’', "'");
-  if (!LABEL.test(label)) {
+  if (!ids.includes(label) && !LABEL.test(label)) {
     throw new ValidationError(
-      `${field} must be 2 to 50 letters, spaces, hyphens or apostrophes`,
+      `${field} must be an id from the list or 2 to 50 letters, spaces, hyphens or apostrophes`,
     );
   }
   return label;
 }
 
-function parseTone(raw: string): Tone {
-  const tone = TONES.find((known) => known === raw);
-  if (!tone) {
-    throw new ValidationError('tone must be heartfelt, formal or funny');
+function parseOneOf<T extends string>(
+  field: string,
+  values: readonly T[],
+  raw: string,
+): T {
+  const value = values.find((known) => known === raw);
+  if (!value) {
+    throw new ValidationError(`${field} must be one of ${values.join(', ')}`);
   }
-  return tone;
+  return value;
 }
 
 function checkExclude(exclude: readonly string[]): string[] {

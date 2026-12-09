@@ -1,18 +1,24 @@
-// Shape and limits only: GiftRequest (domain) normalizes and checks characters.
 import { z } from 'zod';
+import {
+  OCCASIONS,
+  RELATIONSHIPS,
+  TONES,
+} from '../domain/gift-request.types.js';
 
-export const toneSchema = z.enum(['heartfelt', 'formal', 'funny']);
+const toneSchema = z.enum(TONES);
 
+// An id from the list, or free text: GiftRequest (domain) normalizes it and
+// checks its characters.
 const labelSchema = z.string().trim().min(2).max(50);
 
 export const suggestionRequestSchema = z.object({
-  occasion: labelSchema,
-  relationship: labelSchema,
+  occasion: z.union([z.enum(OCCASIONS), labelSchema]),
+  relationship: z.union([z.enum(RELATIONSHIPS), labelSchema]),
   tone: toneSchema.default('heartfelt'),
   exclude: z.array(z.string().max(200)).max(6).default([]),
 });
 
-export const suggestionSchema = z.object({
+const suggestionSchema = z.object({
   id: z.string().min(1),
   text: z.string().min(1).max(280),
 });

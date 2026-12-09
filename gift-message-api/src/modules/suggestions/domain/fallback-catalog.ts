@@ -1,146 +1,132 @@
 import type { GiftRequest } from './gift-request.js';
-import type { Tone } from './gift-request.types.js';
+import type { Occasion, Tone } from './gift-request.types.js';
 
 type Messages = Readonly<Record<Tone, readonly [string, string, string]>>;
 
-const OCCASIONS = new Map<string, Messages>([
-  [
-    'birthday',
-    {
+// Neither the sender's nor the recipient's gender is known here, so no word
+// agrees with either. Free text occasions get the generic set.
+const OCCASIONS = new Map<string, Messages>(
+  Object.entries({
+    birthday: {
       heartfelt: [
-        "Happy birthday! I'm so grateful to have you in my life.",
-        'Wishing you a year full of love, laughter and everything that makes you smile.',
-        'Another year of you is a gift to everyone around you. Happy birthday!',
+        'Feliz aniversário! Ter você na minha vida é um presente.',
+        'Que seu novo ano seja cheio de amor, risadas e tudo o que faz você sorrir.',
+        'Mais um ano da sua companhia é um presente para todos ao seu redor. Feliz aniversário!',
       ],
       formal: [
-        'Wishing you a very happy birthday and a successful year ahead.',
-        'Best wishes on your birthday. May the coming year bring you health and happiness.',
-        'Warmest congratulations on your birthday and every good wish for the year ahead.',
+        'Feliz aniversário! Desejo a você um novo ano de muito sucesso.',
+        'Meus votos de feliz aniversário. Que o próximo ano traga saúde e felicidade.',
+        'Meus sinceros parabéns pelo seu aniversário e os melhores votos para o ano que começa.',
       ],
       funny: [
-        "Happy birthday! You're not getting older, you're just leveling up.",
-        'Another year wiser, or at least another year of pretending. Happy birthday!',
-        'Eat the cake and skip the candle count. Happy birthday!',
+        'Feliz aniversário! Você não está envelhecendo, só subindo de nível.',
+        'Mais um ano de sabedoria, ou pelo menos de fingir que tem. Feliz aniversário!',
+        'Coma o bolo e esqueça de contar as velas. Feliz aniversário!',
       ],
     },
-  ],
-  [
-    'wedding',
-    {
+    wedding: {
       heartfelt: [
-        'Congratulations on your wedding! May your love keep growing every single day.',
-        'Wishing you both a lifetime of love, patience and happy little moments.',
-        "So happy to celebrate your love today. Here's to your forever together.",
+        'Parabéns pelo casamento! Que o amor de vocês cresça a cada dia.',
+        'Desejo a vocês uma vida inteira de amor, paciência e pequenos momentos felizes.',
+        'Que alegria celebrar o amor de vocês hoje. Um brinde ao para sempre de vocês!',
       ],
       formal: [
-        'Congratulations on your marriage. Wishing you both every happiness together.',
-        'Warmest wishes on your wedding day and for a long, joyful life together.',
-        'With best wishes for a happy marriage and many years of shared success.',
+        'Parabéns pelo casamento. Desejo a vocês toda a felicidade.',
+        'Os melhores votos neste dia especial e para uma longa vida a dois.',
+        'Votos de um casamento feliz e de muitos anos de conquistas compartilhadas.',
       ],
       funny: [
-        'Congratulations! May your love be as endless as the wedding photos.',
-        "Here's to a lifetime of love and arguing over the thermostat.",
-        'You found someone to annoy for the rest of your life. Congratulations!',
+        'Parabéns! Que o amor de vocês seja tão infinito quanto as fotos do casamento.',
+        'Um brinde a uma vida de amor e de discussões sobre o ar-condicionado.',
+        'Vocês acharam alguém para implicar pelo resto da vida. Parabéns!',
       ],
     },
-  ],
-  [
-    'thank you',
-    {
+    thank_you: {
       heartfelt: [
-        'Thank you from the bottom of my heart. Your kindness means more than I can say.',
-        "I'm so grateful for you. Thank you for everything you've done.",
-        'Your generosity touched me deeply. Thank you, truly.',
+        'Agradeço de todo o coração. Sua gentileza significa mais do que consigo dizer.',
+        'Minha gratidão por tudo o que você fez não cabe neste cartão.',
+        'Sua generosidade me tocou profundamente. Agradeço de verdade.',
       ],
       formal: [
-        'Thank you sincerely for your kindness and support.',
-        'Please accept my sincere thanks for your generosity and thoughtfulness.',
-        'With grateful thanks for everything you have done.',
+        'Agradeço sinceramente por sua gentileza e apoio.',
+        'Receba meus sinceros agradecimentos por sua generosidade e atenção.',
+        'Com gratidão por tudo o que você fez.',
       ],
       funny: [
-        'Thank you! I owe you one, or maybe two.',
-        "You're the best. This card is my official, legally binding thank you.",
-        "Thanks a million! I'd say a billion, but this card is small.",
+        'Valeu! Fico te devendo uma, ou talvez duas.',
+        'Você é demais. Este cartão é meu agradecimento oficial, com firma reconhecida.',
+        'Agradeço um milhão de vezes! Seria um bilhão, mas o cartão é pequeno.',
       ],
     },
-  ],
-  [
-    'graduation',
-    {
+    graduation: {
       heartfelt: [
-        "Congratulations, graduate! All your hard work has paid off, and I'm so proud of you.",
-        'Your dedication brought you here. Wishing you a bright future ahead.',
-        "So proud of everything you've achieved. The best is yet to come!",
+        'Parabéns pela formatura! Todo o seu esforço valeu a pena, e tenho muito orgulho de você.',
+        'Sua dedicação trouxe você até aqui. Desejo um futuro brilhante pela frente.',
+        'Tenho muito orgulho de tudo o que você conquistou. O melhor ainda está por vir!',
       ],
       formal: [
-        'Congratulations on your graduation and best wishes for your future endeavors.',
-        'Warm congratulations on this well-deserved achievement.',
-        'Congratulations on completing your studies. Wishing you continued success.',
+        'Parabéns pela formatura e votos de sucesso em seus próximos projetos.',
+        'Meus calorosos parabéns por esta conquista tão merecida.',
+        'Parabéns pela conclusão dos estudos. Desejo a você sucesso contínuo.',
       ],
       funny: [
-        'Congratulations! You can finally stop pretending to read the syllabus.',
-        'You did it! Now the real test begins: adulting.',
-        'Congrats, graduate! Time to frame that diploma and hide the student loans.',
+        'Parabéns! Agora você pode parar de fingir que leu a ementa.',
+        'Você conseguiu! Agora começa a prova de verdade: a vida adulta.',
+        'Parabéns pela formatura! Hora de emoldurar o diploma e esquecer as provas.',
       ],
     },
-  ],
-  [
-    'new baby',
-    {
+    baby_shower: {
       heartfelt: [
-        'Congratulations on your new arrival! Wishing your family endless love and joy.',
-        'Welcome to the world, little one. You are already so loved.',
-        'Wishing you all the sweet moments and cuddles a new baby brings.',
+        'Que este bebê chegue cercado de amor e encha a família de alegria.',
+        'Desejo a vocês todos os momentos doces e os abraços que um bebê traz.',
+        'Um pequeno coração já é muito amado antes mesmo de chegar.',
       ],
       formal: [
-        'Congratulations on the birth of your baby. Wishing your family every happiness.',
-        'Warmest congratulations on the arrival of your little one.',
-        'Best wishes to your growing family on this joyful occasion.',
+        'Parabéns pela chegada do bebê. Desejo à família toda a felicidade.',
+        'Meus calorosos parabéns por esta nova fase da família.',
+        'Os melhores votos para a família que cresce neste momento tão feliz.',
       ],
       funny: [
-        'Congratulations! Sleep is overrated anyway.',
-        'Welcome, tiny human! Your parents are in for the best adventure.',
-        'Congrats on your new boss. The hours are long, but the cuddles are great.',
+        'Parabéns! Dormir é superestimado mesmo.',
+        'Um serzinho está chegando para mandar na casa. Boa sorte!',
+        'Parabéns! O expediente com um bebê é longo, mas os abraços compensam.',
       ],
     },
-  ],
-  [
-    'anniversary',
-    {
+    wedding_anniversary: {
       heartfelt: [
-        'Happy anniversary! Your love is an inspiration to everyone around you.',
-        'Celebrating the beautiful story you two have written together.',
-        'Wishing you many more years of love, laughter and holding hands.',
+        'Feliz aniversário de casamento! O amor de vocês inspira todos ao redor.',
+        'Celebrando a linda história que vocês escrevem juntos.',
+        'Desejo a vocês muitos outros anos de amor, risadas e mãos dadas.',
       ],
       formal: [
-        'Congratulations on your anniversary and best wishes for many more years together.',
-        'Warmest wishes on reaching this special milestone together.',
-        'With sincere congratulations on your anniversary.',
+        'Parabéns pelo aniversário de casamento e votos de muitos anos juntos.',
+        'Os melhores votos por este marco tão especial.',
+        'Meus sinceros parabéns pelo aniversário de casamento.',
       ],
       funny: [
-        'Happy anniversary! Still putting up with each other, how impressive.',
-        'Another year together and nobody hid the remote for good. Happy anniversary!',
-        "Happy anniversary! Love is sharing your fries, even when you don't want to.",
+        'Feliz aniversário de casamento! Ainda se aguentando, que impressionante.',
+        'Mais um ano juntos e ninguém escondeu o controle remoto para sempre. Parabéns!',
+        'Feliz aniversário de casamento! Amor é dividir a batata frita, mesmo sem vontade.',
       ],
     },
-  ],
-]);
+  } satisfies Partial<Record<Occasion, Messages>>),
+);
 
 const GENERIC: Messages = {
   heartfelt: [
-    'Thinking of you and wishing you all the best.',
-    'Sending you love and warm wishes on this special occasion.',
-    'You deserve every bit of happiness coming your way.',
+    'Pensando em você e desejando tudo de melhor.',
+    'Enviando carinho e bons votos nesta ocasião especial.',
+    'Você merece toda a felicidade que vier pela frente.',
   ],
   formal: [
-    'With warm regards and best wishes.',
-    'Wishing you every success and happiness.',
-    'Please accept my sincere best wishes on this occasion.',
+    'Com os melhores cumprimentos e votos de felicidade.',
+    'Desejo a você muito sucesso e felicidade.',
+    'Receba meus sinceros votos nesta ocasião.',
   ],
   funny: [
-    'This card comes with good vibes and zero calories.',
-    "I'd have gotten you a better card, but you're the real gift.",
-    "Here's a card, because a hug wouldn't fit in the envelope.",
+    'Este cartão vem com boas energias e zero calorias.',
+    'Eu daria um cartão melhor, mas o presente de verdade é você.',
+    'Aqui vai um cartão, porque um abraço não cabia no envelope.',
   ],
 };
 

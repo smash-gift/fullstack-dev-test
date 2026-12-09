@@ -14,7 +14,7 @@ import { createSuggestionsHandler } from './suggestions.handler.js';
 const TOKEN = 'valid-token';
 const AUTH = { authorization: `Bearer ${TOKEN}` };
 const REQUEST_ID = '6f1c3c1e-2b1a-4c3d-9e8f-1a2b3c4d5e6f';
-const BODY = { occasion: 'Birthday', relationship: 'Friend' };
+const BODY = { occasion: 'birthday', relationship: 'female_friend' };
 
 interface Call {
   method?: string;
@@ -180,9 +180,9 @@ describe('suggestions handler', () => {
   });
 
   test.each([
-    ['a body that breaks the contract', { occasion: 'Birthday' }],
+    ['a body that breaks the contract', { occasion: 'birthday' }],
     ['a label the domain rejects', { ...BODY, occasion: 'B1rthday' }],
-    ['a body that is not JSON', 'occasion=Birthday'],
+    ['a body that is not JSON', 'occasion=birthday'],
   ])('answers 400 INVALID_INPUT to %s', async (_case, body) => {
     const response = await setup({}).send({ body });
 

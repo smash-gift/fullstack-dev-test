@@ -19,8 +19,8 @@ const MESSAGES = [
 
 const request = (overrides: Partial<GiftRequestInput> = {}) =>
   GiftRequest.create({
-    occasion: 'Birthday',
-    relationship: 'Friend',
+    occasion: 'birthday',
+    relationship: 'female_friend',
     tone: 'funny',
     exclude: [],
     ...overrides,
@@ -151,7 +151,7 @@ describe('prompt', () => {
     );
     expect(match?.[1] && JSON.parse(match[1])).toEqual({
       occasion: 'birthday',
-      relationship: 'friend',
+      relationship: 'female_friend',
       tone: 'funny',
       avoid: exclude,
     });

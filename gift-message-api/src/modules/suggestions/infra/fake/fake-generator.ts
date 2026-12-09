@@ -24,9 +24,9 @@ const ANSWERS: Record<FakeMode, Answer> = {
   timeout: (_request, signal) => waitForAbort(signal),
   rate_limited: () => Promise.reject(new LlmRateLimitedError()),
   server_error: () => Promise.reject(new LlmUnavailableError()),
-  invalid_output: (request) =>
+  invalid_output: () =>
     Promise.resolve({
-      texts: [`Happy ${request.occasion}, [Name]!`],
+      texts: ['Feliz aniversário, [Nome]!'],
       model: MODEL,
     }),
   unauthorized: () => Promise.reject(new LlmConfigurationError()),
@@ -48,14 +48,13 @@ export class FakeGenerator implements MessageGenerator {
 
 // Six messages, so excluding the three on screen still leaves three.
 function freshMessages(request: GiftRequest): string[] {
-  const { occasion, relationship } = request;
   return [
-    `Happy ${occasion}! I am lucky to have you as my ${relationship}.`,
-    `Wishing you a wonderful ${occasion}, dear ${relationship}.`,
-    `Sending you the warmest wishes on this ${occasion}.`,
-    `Here is to you and this ${occasion}. Enjoy every moment!`,
-    `A small gift for a big ${occasion}. Thank you for being you.`,
-    `Celebrating this ${occasion} and everything you mean to me.`,
+    'Que este dia seja tão especial quanto você.',
+    'Desejo a você um dia maravilhoso e cheio de alegria.',
+    'Enviando os votos mais calorosos nesta ocasião.',
+    'Um brinde a você e a este momento. Aproveite cada segundo!',
+    'Um pequeno presente para uma grande ocasião. Você merece!',
+    'Celebrando este momento e tudo o que você significa para mim.',
   ]
     .filter((text) => !request.excludes(text))
     .slice(0, 3);

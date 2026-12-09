@@ -11,8 +11,8 @@ import { FakeGenerator } from './fake-generator.js';
 
 const request = (exclude: string[] = []) =>
   GiftRequest.create({
-    occasion: 'Birthday',
-    relationship: 'Friend',
+    occasion: 'birthday',
+    relationship: 'female_friend',
     tone: 'heartfelt',
     exclude,
   });

@@ -2,26 +2,29 @@ import { describe, expect, test } from 'vitest';
 import { suggestionRequestSchema } from './contract.js';
 
 describe('suggestionRequestSchema', () => {
-  const valid = { occasion: 'birthday', relationship: 'friend' };
+  const valid = { occasion: 'birthday', relationship: 'female_friend' };
   const accepts = (input: object) =>
     suggestionRequestSchema.safeParse({ ...valid, ...input }).success;
 
-  test('trims occasion and relationship and fills in the defaults', () => {
-    expect(
-      suggestionRequestSchema.parse({
-        occasion: ' birthday ',
-        relationship: 'friend\n',
-      }),
-    ).toEqual({
-      occasion: 'birthday',
-      relationship: 'friend',
+  test('takes ids from the lists and fills in the defaults', () => {
+    expect(suggestionRequestSchema.parse(valid)).toEqual({
+      ...valid,
       tone: 'heartfelt',
       exclude: [],
     });
   });
 
+  test('trims free text', () => {
+    expect(
+      suggestionRequestSchema.parse({
+        occasion: ' Bodas de prata ',
+        relationship: 'Sogra\n',
+      }),
+    ).toMatchObject({ occasion: 'Bodas de prata', relationship: 'Sogra' });
+  });
+
   test.each(['occasion', 'relationship'])(
-    '%s takes 2 to 50 characters after trimming',
+    '%s takes 2 to 50 characters of free text after trimming',
     (field) => {
       expect(accepts({ [field]: 'ab' })).toBe(true);
       expect(accepts({ [field]: 'a'.repeat(50) })).toBe(true);

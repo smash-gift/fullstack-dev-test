@@ -7,14 +7,14 @@ import type { EvalCase } from './eval-runner.types.js';
 const cases: EvalCase[] = [
   {
     id: 'birthday-friend',
-    occasion: 'Birthday',
-    relationship: 'Friend',
+    occasion: 'birthday',
+    relationship: 'female_friend',
     tone: 'heartfelt',
   },
   {
     id: 'wedding-boss',
-    occasion: 'Wedding',
-    relationship: 'Boss',
+    occasion: 'wedding',
+    relationship: 'boss',
     tone: 'formal',
   },
 ];

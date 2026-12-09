@@ -6,7 +6,7 @@ import type { GuardrailViolation } from './suggestion-guardrails.types.js';
 const request = (exclude: string[] = []) =>
   GiftRequest.create({
     occasion: 'birthday',
-    relationship: 'friend',
+    relationship: 'female_friend',
     tone: 'heartfelt',
     exclude,
   });

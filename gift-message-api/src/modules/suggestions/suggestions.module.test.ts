@@ -13,7 +13,7 @@ const clock = { now: () => Date.now() };
 
 const request: HttpRequest = {
   method: 'POST',
-  body: { occasion: 'Birthday', relationship: 'Friend' },
+  body: { occasion: 'birthday', relationship: 'female_friend' },
   get: (name) => (name === 'authorization' ? 'Bearer token' : undefined),
 };
 
