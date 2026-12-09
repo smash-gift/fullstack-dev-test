@@ -317,3 +317,12 @@ Changes (T16), user decisions on 2026-12-09, after T15:
   is deleted: the earlier text never shipped, so there is no older version
   to tell apart, and the emulator keeps no cache between runs. User decision
   on 2026-12-09.
+
+## T17 Cache failures are not fatal
+
+Found in a review for common AI mistakes, a user decision on 2026-12-09:
+`SuggestMessages` reads and writes the cache through `tryCache`, which logs
+a warning and goes on when Firestore fails. Before, a failed write after a
+successful LLM call threw the paid answer away and answered 500. The rate
+limiter keeps failing the request: without it there is no spending limit.
+The handler's 500 tests now fail the rate limiter instead of the cache.

@@ -39,3 +39,5 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 - [x] T15 Final check: every acceptance item in `spec.md`, open the PR.
 - [x] T16 List ids, free text and Portuguese messages: occasion and relationship as an English id from a list or free text in both contracts, Portuguese labels sent as ids by the app, messages (prompt, fallback catalog, fake provider) always in Brazilian Portuguese.
   Done: tests in both projects cover ids and free text; the fallback catalog passes the guardrails in pt-BR; spec, plan and README updated.
+- [x] T17 Cache failures are not fatal: a failed cache read goes on to the LLM, and a failed write still returns the LLM answer, both logged as warnings (FR-11).
+  Done: use case tests for a failed read and a failed write; spec, plan and README updated.

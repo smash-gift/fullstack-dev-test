@@ -28,7 +28,7 @@ A user picks an occasion and a relationship from lists or types their own, optio
 - FR-08: Every LLM call has a per-attempt timeout, and the request has a total time budget that ends before the function timeout.
 - FR-09: Transient failures (timeout, 429, 5xx, network) are retried with exponential backoff and jitter, within the budget. Configuration failures (400, 401, 403) and invalid output are not retried.
 - FR-10: When the LLM fails for any reason, the function returns 200 with curated Brazilian Portuguese messages and `source: "fallback"`. Raw provider errors never reach the client.
-- FR-11: The first successful answer for each normalized `occasion + relationship + tone` is cached in Firestore with an expiry. A request with `exclude` skips the cache. Fallback answers are never cached.
+- FR-11: The first successful answer for each normalized `occasion + relationship + tone` is cached in Firestore with an expiry. A request with `exclude` skips the cache. Fallback answers are never cached. A cache read or write that fails is logged as a warning and skipped: the request goes on to the LLM, and an LLM answer is returned even when its write fails.
 - FR-12: Rate limit per uid in Firestore (fixed window). When exceeded: 429 `RATE_LIMITED` with `Retry-After`, and the LLM is not called.
 - FR-13: Model, temperature, max output tokens, timeouts, retries, cache TTL and rate limit come from function params, not from code.
 - FR-14: Structured logs per request: request id, uid hash, source, latency, model, prompt version, tokens, estimated cost and failure kind. Never the key, never the raw token.
