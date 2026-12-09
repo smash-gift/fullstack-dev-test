@@ -215,6 +215,18 @@ Changes (T08):
 - Mobile first: one column, full-width controls, 44 px touch targets, `max-w-xl` card on larger screens. Labels, `aria-live="polite"` on results, focus moves to results.
 - A temporary Route Handler returns fixed suggestions until T10.
 
+Changes (T09):
+
+- The 401 token renewal lives in `hooks/use-gift-suggestions-mutation`, not
+  in `map-api-error`. Reason: renewing needs the Firebase client and a second
+  request, and `map-api-error` stays a pure mapping (it maps the 401 left
+  after the renewal). User decision on 2026-12-09.
+- The UI text is in Brazilian Portuguese (`lang="pt-BR"`): labels, messages,
+  the occasion and relationship options, and "Gerar outras" for "Get different
+  ones". Typed inputs in Portuguese make the LLM write in Portuguese (FR-02);
+  the fallback messages stay in English (spec, out of scope) and the fallback
+  notice says so. Reason: user decision on 2026-12-09.
+
 ## T10 Route Handler
 
 - `infra/http/suggestions-client.ts` (server-only) calls `SUGGESTIONS_API_URL` with a 15 s timeout, forwarding `Authorization` and `x-request-id`.

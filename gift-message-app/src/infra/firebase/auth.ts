@@ -43,7 +43,7 @@ export async function signIn(): Promise<User> {
   return pendingSignIn;
 }
 
-export async function getIdToken(): Promise<string> {
+export async function getIdToken(forceRefresh = false): Promise<string> {
   const user = await signIn();
-  return user.getIdToken();
+  return user.getIdToken(forceRefresh);
 }
