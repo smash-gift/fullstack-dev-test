@@ -41,6 +41,9 @@ Anything that is not obvious from the code goes here.
   `FIRESTORE_EMULATOR_HOST`); `npm run test:emulator` runs the whole suite
   against the Firestore emulator. firebase-tools refuses Java below 21: without
   it, run it in a container with JRE 21.
+- The API's ESLint enforces the import rules of `AGENTS.md` with
+  `no-restricted-imports`. It lists the modules from `src/modules/`, so a new
+  module is checked with no change to `eslint.config.js`.
 - The HTTP contract is declared twice on purpose (the API's `contract.ts` and
   the app's `model/`). Change `specs/spec.md` and both sides together.
 
