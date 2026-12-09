@@ -34,3 +34,22 @@ services:
       interval: 5s
       timeout: 5s
       start_period: 120s
+
+  web:
+    build:
+      context: ./gift-message-app
+      args:
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-gift-message
+        # Any value works with the Auth emulator.
+        NEXT_PUBLIC_FIREBASE_API_KEY: demo-api-key
+        # The browser signs in, so it needs the address the host publishes.
+        NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://localhost:9099
+    init: true
+    environment:
+      # The server reaches the function over the compose network.
+      SUGGESTIONS_API_URL: http://firebase:5001/demo-gift-message/us-central1/suggestions
+    ports:
+      - '3000:3000'
+    depends_on:
+      firebase:
+        condition: service_healthy

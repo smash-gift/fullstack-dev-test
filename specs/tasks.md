@@ -27,7 +27,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 - [x] T08 Scaffold: Next.js App Router, Tailwind, shadcn/ui, React Query provider, Firebase client with anonymous sign-in and emulator connection, server-only env. An independent npm project with the same per-project files as the API (Prettier, `.editorconfig`, `.gitattributes`, `.nvmrc`, `.gitignore`).
 - [x] T09 Feature `gift-message`: model with the app's own copy of the contract, use-cases, api client, hooks, container and view components, tone, "Get different ones" (FR-16, FR-17, FR-19).
   Done: the page works on mobile and desktop.
-- [ ] T10 Route Handler proxy to the function (FR-18).
+- [x] T10 Route Handler proxy to the function (FR-18).
   Done: 400 without calling the function, token forwarded, 200/401/429 passed through, 502 when the function is down. The web service joins `compose.yaml`.
 - [ ] T11 Web tests: use-cases, page states, Route Handler.
 

@@ -6,16 +6,17 @@ Every npm command runs inside a project (`gift-message-api`, and
 `gift-message-app` from T08); the root has no `package.json`.
 
 - Install: `npm install`
-- Run the API, from the root (only Docker): `docker compose up --build`
-  (the image holds a copy of the code, so `--build` picks up changes). The
-  function is at
+- Run the API and the app, from the root (only Docker):
+  `docker compose up --build` (the images hold a copy of the code, so
+  `--build` picks up changes). The app is at `http://localhost:3000`, the
+  function at
   `http://localhost:5001/demo-gift-message/us-central1/suggestions` and the
   Emulator UI at `http://localhost:4000`. Without `OPENAI_API_KEY` in `.env`
   (see `.env.example`) the API uses the fake provider.
-- Run the app, from `gift-message-app`, with the API up: copy `.env.example`
-  to `.env.local`, then `npm run dev` (`http://localhost:3000`). It joins
-  `docker compose up` in T10.
-- Tests: `npm run test` (the API has it from T02)
+- Run the app in dev mode, from `gift-message-app`, with only the API up
+  (`docker compose up --build firebase`): copy `.env.example` to
+  `.env.local`, then `npm run dev` (`http://localhost:3000`).
+- Tests: `npm run test` (the API has it from T02, the app from T10)
 - Firestore adapter tests (API, Java 21+): `npm run test:emulator`; without
   Java 21, from the root:
   `docker compose run --rm --build --entrypoint npm firebase run test:emulator`

@@ -39,8 +39,9 @@ Rules every agent follows in this repository. `specs/plan.md` has the details.
 ## App (`gift-message-app`)
 
 - Feature-first: `features/<domain>/{api, model, use-cases, hooks, ui}`.
-- Imports: `app` imports features and shared. Features import shared and
-  infra, never other features. Shared and infra never import features.
+- Imports: `app` imports features, shared and infra (Route Handlers wire the
+  server's infra). Features import shared and infra, never other features.
+  Shared and infra never import features.
 - The UI has no business logic. A container component holds the logic and a
   view component renders. Keep components small (about 150 lines).
 - Server state goes only through React Query. Components never call `fetch`.

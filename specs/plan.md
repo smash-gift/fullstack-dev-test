@@ -233,6 +233,21 @@ Changes (T09):
 - The route validates the body (400 without calling the API), refuses a missing token (401), passes through valid 200/401/429 bodies and headers, and answers 502 `INTERNAL_ERROR` when the API is unreachable or returns an invalid body, logging the real cause with the request id. `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
 - The app joins `compose.yaml` (Next.js standalone image). The server reaches the API over the compose network; the browser reaches the Auth emulator on localhost.
 
+Changes (T10):
+
+- Vitest (node environment, `test` script) and the Route Handler tests come
+  in T10 instead of T11, written before the route. Reason: tests first for the
+  proxy; user decision on 2026-12-09. T11 adds jsdom, Testing Library and the
+  other app tests.
+- A 400 or 500 from the API with a contract error body is passed through like
+  401 and 429; any other reply becomes 502. Reason: the API refuses
+  characters the app's contract copy does not check (400), and the browser
+  tells its own bug (500) apart from "unavailable" (502).
+- `app` may import `infra` (rule in `AGENTS.md`): `route.ts` calls the
+  client, and `responses.ts` (the contract check and the error bodies, next to
+  the route) logs with the server logger. Reason: a Route Handler wires the server's infra, as
+  the API's composition root does; user decision on 2026-12-09.
+
 ## T11 App tests
 
 Vitest + Testing Library (jsdom), queries by role and label: use-cases; the container (idle, loading skeleton then 3 suggestions, fallback notice, exclude on "Get different ones", 429 message, generic error with working retry); the Route Handler (400 and 401 without calling the API, 200 with the token forwarded, 502).
