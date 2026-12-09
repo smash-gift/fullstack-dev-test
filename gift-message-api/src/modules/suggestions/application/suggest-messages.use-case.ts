@@ -40,6 +40,7 @@ export class SuggestMessages {
     const outcome = await this.suggest(
       request,
       startedAt + config.totalBudgetMs,
+      requestId,
     );
 
     logOutcome(logger, outcome, {
@@ -62,24 +63,48 @@ export class SuggestMessages {
   private async suggest(
     request: GiftRequest,
     deadline: number,
+    requestId: string,
   ): Promise<Outcome> {
     const { cache, config, generator } = this.deps;
     const key = request.cacheKey(generator.promptVersion);
     // Exclusions ask for new messages, so they neither read nor fill the cache.
-    const cached = request.hasExclusions ? undefined : await cache.get(key);
+    const cached = request.hasExclusions
+      ? undefined
+      : await this.tryCache('read', requestId, () => cache.get(key));
     if (cached) return { source: 'cache', texts: cached };
 
     const trace: Trace = {};
     try {
       const texts = await this.generate(request, deadline, trace);
       if (!request.hasExclusions) {
-        await cache.set(key, texts, config.cacheTtlSeconds);
+        await this.tryCache('write', requestId, () =>
+          cache.set(key, texts, config.cacheTtlSeconds),
+        );
       }
       return { source: 'llm', texts, ...trace };
     } catch (error) {
       if (!(error instanceof LlmError)) throw error;
       const texts = fallbackMessages(request);
       return { source: 'fallback', texts, failure: error, ...trace };
+    }
+  }
+
+  // The cache only saves calls: when it fails, the request goes on without it,
+  // and a paid answer is never thrown away for a failed write.
+  private async tryCache<T>(
+    operation: 'read' | 'write',
+    requestId: string,
+    call: () => Promise<T>,
+  ): Promise<T | undefined> {
+    try {
+      return await call();
+    } catch (error) {
+      this.deps.logger.warn('suggestion cache failed', {
+        requestId,
+        operation,
+        error: String(error),
+      });
+      return undefined;
     }
   }
 

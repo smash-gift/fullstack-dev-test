@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import type { LogFields } from '../../../shared/logging/logger.port.js';
 import { UnauthenticatedError } from '../../auth/domain/unauthenticated.error.js';
 import type { RateLimitDecision } from '../../rate-limit/application/ports/rate-limiter.port.js';
-import type { SuggestionCache } from '../application/ports/suggestion-cache.port.js';
 import { SuggestMessages } from '../application/suggest-messages.use-case.js';
 import { FakeGenerator } from '../infra/fake/fake-generator.js';
 import type { FakeMode } from '../infra/fake/fake-generator.types.js';
@@ -45,22 +44,20 @@ class FakeResponse implements HttpResponse {
 interface Setup {
   mode?: FakeMode;
   rateLimit?: RateLimitDecision;
-  cacheError?: unknown;
+  adapterError?: unknown;
   buildError?: Error;
 }
 
 function setup({
   mode = 'ok',
   rateLimit = { allowed: true },
-  cacheError,
+  adapterError,
   buildError,
 }: Setup) {
   const clock = { now: () => Date.now() };
-  const failingCache: SuggestionCache = {
-    get: () => {
-      throw cacheError;
-    },
-    set: () => Promise.resolve(),
+  // Unnarrowed, so a test can throw a value that is not an Error.
+  const fail = (): never => {
+    throw adapterError;
   };
   const logs: { level: string; fields?: LogFields }[] = [];
   const logTo = (level: string) => (_message: string, fields?: LogFields) => {
@@ -74,11 +71,11 @@ function setup({
 
   const suggestMessages = new SuggestMessages({
     generator: new FakeGenerator(mode),
-    cache:
-      cacheError === undefined
-        ? new InMemorySuggestionCache(clock)
-        : failingCache,
-    rateLimiter: { consume: () => Promise.resolve(rateLimit) },
+    cache: new InMemorySuggestionCache(clock),
+    rateLimiter: {
+      consume: () =>
+        adapterError === undefined ? Promise.resolve(rateLimit) : fail(),
+    },
     logger,
     clock,
     sleep: () => Promise.resolve(),
@@ -209,8 +206,8 @@ describe('suggestions handler', () => {
   });
 
   test.each([
-    ['an adapter fails', { cacheError: new Error('firestore is down') }],
-    ['an adapter throws a non-Error', { cacheError: 'firestore is down' }],
+    ['an adapter fails', { adapterError: new Error('firestore is down') }],
+    ['an adapter throws a non-Error', { adapterError: 'firestore is down' }],
     [
       'the services cannot be built',
       { buildError: new Error('firestore is down') },

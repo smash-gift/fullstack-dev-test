@@ -72,6 +72,7 @@ interface Setup {
   rateLimit?: RateLimitDecision;
   clock?: Clock;
   config?: Partial<SuggestMessagesConfig>;
+  cacheFails?: 'read' | 'write';
 }
 
 function setup({
@@ -79,6 +80,7 @@ function setup({
   rateLimit = { allowed: true },
   clock = { now: () => Date.now() },
   config,
+  cacheFails,
 }: Setup = {}) {
   const cache = new Map<string, string[]>();
   const subjects: string[] = [];
@@ -97,8 +99,14 @@ function setup({
       },
     },
     cache: {
-      get: (key) => Promise.resolve(cache.get(key)),
+      get: (key) =>
+        cacheFails === 'read'
+          ? Promise.reject(new Error('firestore is down'))
+          : Promise.resolve(cache.get(key)),
       set: (key, texts) => {
+        if (cacheFails === 'write') {
+          return Promise.reject(new Error('firestore is down'));
+        }
         cache.set(key, [...texts]);
         return Promise.resolve();
       },
@@ -176,6 +184,27 @@ describe('SuggestMessages', () => {
       { level: 'info', fields: { source: 'cache' } },
     ]);
   });
+
+  test.each(['read', 'write'] as const)(
+    'answers from the LLM and logs a warning when the cache cannot %s',
+    async (cacheFails) => {
+      const { run, signals, logs } = setup({ cacheFails });
+
+      await expect(run()).resolves.toMatchObject({
+        source: 'llm',
+        suggestions: withIds(TEXTS),
+      });
+      expect(signals).toHaveLength(1);
+      expect(logs).toContainEqual({
+        level: 'warn',
+        fields: {
+          requestId: REQUEST_ID,
+          operation: cacheFails,
+          error: 'Error: firestore is down',
+        },
+      });
+    },
+  );
 
   test('a request with exclude neither reads nor writes the cache', async () => {
     const { run, cache, signals } = setup();
