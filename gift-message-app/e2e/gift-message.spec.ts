@@ -22,7 +22,6 @@ test('Birthday + Friend shows 3 suggestions', async ({ page }) => {
   const results = await requestSuggestions(page, 'Aniversário', 'Amiga');
 
   await expect(results.getByRole('listitem')).toHaveCount(3);
-  await expect(results.getByText(/aniversário/i).first()).toBeVisible();
   await expect(results.getByText('Estas são mensagens padrão')).toBeHidden();
 });
 

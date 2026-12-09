@@ -86,7 +86,7 @@ export function SuggestionForm({
 type LabelInputProps = {
   label: string;
   placeholder: string;
-  options: readonly string[];
+  options: readonly { label: string }[];
   error: string | undefined;
   registration: UseFormRegisterReturn;
 };
@@ -113,7 +113,7 @@ function LabelInput({
         {...registration}
       />
       <datalist id={`${id}-options`}>
-        {options.map((option) => (
+        {options.map(({ label: option }) => (
           <option key={option} value={option} />
         ))}
       </datalist>

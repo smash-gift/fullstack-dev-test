@@ -115,8 +115,8 @@ describe('GiftMessageContainer', () => {
     expect(sentTokens()).toEqual(['Bearer id-token']);
     expect(sentBodies()).toEqual([
       {
-        occasion: 'Aniversário',
-        relationship: 'Amiga',
+        occasion: 'birthday',
+        relationship: 'female_friend',
         tone: 'heartfelt',
         exclude: [],
       },
@@ -164,8 +164,8 @@ describe('GiftMessageContainer', () => {
 
     expect(await shownSuggestions()).toEqual(SECOND);
     expect(sentBodies()[1]).toEqual({
-      occasion: 'Aniversário',
-      relationship: 'Amiga',
+      occasion: 'birthday',
+      relationship: 'female_friend',
       tone: 'funny',
       exclude: [],
     });

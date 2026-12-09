@@ -10,7 +10,7 @@ export function FallbackNotice({ onRetry }: { onRetry: () => void }) {
       <AlertDescription>
         <p>
           A IA está indisponível agora, então aqui vão algumas mensagens
-          clássicas, em inglês.
+          clássicas.
         </p>
         <Button variant="outline" className="h-11" onClick={onRetry}>
           Tentar de novo

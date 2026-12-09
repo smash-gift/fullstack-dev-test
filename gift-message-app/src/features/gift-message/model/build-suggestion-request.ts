@@ -4,6 +4,10 @@ import {
   suggestionRequestSchema,
   toneSchema,
 } from '@/features/gift-message/model/contract';
+import {
+  OCCASIONS,
+  RELATIONSHIPS,
+} from '@/features/gift-message/model/options';
 
 // The API's rule (FR-03), checked here so a typo gets a message without a request.
 const LABEL = /^(?=.*\p{L})[\p{L}\p{M}' -]{2,50}$/u;
@@ -39,10 +43,25 @@ export function buildSuggestionRequest(
   values: SuggestionFormValues,
   exclude: readonly string[],
 ): SuggestionRequest {
+  const { occasion, relationship, tone } = suggestionFormSchema.parse(values);
   return suggestionRequestSchema.parse({
-    ...suggestionFormSchema.parse(values),
+    occasion: toId(occasion, OCCASIONS),
+    relationship: toId(relationship, RELATIONSHIPS),
+    tone,
     exclude: fitExclude(exclude),
   });
+}
+
+// A label from the list goes as its id; anything else goes as typed.
+function toId(
+  label: string,
+  options: readonly { value: string; label: string }[],
+): string {
+  const key = label.toLocaleLowerCase('pt-BR');
+  const option = options.find(
+    (candidate) => candidate.label.toLocaleLowerCase('pt-BR') === key,
+  );
+  return option?.value ?? label;
 }
 
 // The contract shows texts up to 280 characters but excludes only up to 200:

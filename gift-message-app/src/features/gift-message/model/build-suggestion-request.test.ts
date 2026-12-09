@@ -11,22 +11,38 @@ const VALUES = {
 } as const;
 
 describe('buildSuggestionRequest', () => {
-  it('normalizes the labels', () => {
+  it('sends a label from the list as its id, whatever its case', () => {
     const request = buildSuggestionRequest(
-      // A decomposed "ã" and the curly apostrophe of iOS keyboards.
       {
-        occasion: '  Dia  das   Mães ',
-        relationship: 'Sogra d’Ana',
+        occasion: ' dia das MÃES ',
+        relationship: 'Professora',
         tone: 'formal',
       },
       [],
     );
 
     expect(request).toEqual({
-      occasion: 'Dia das Mães',
-      relationship: "Sogra d'Ana",
+      occasion: 'mothers_day',
+      relationship: 'female_teacher',
       tone: 'formal',
       exclude: [],
+    });
+  });
+
+  it('sends typed text outside the list, normalized', () => {
+    const request = buildSuggestionRequest(
+      // The curly apostrophe of iOS keyboards.
+      {
+        occasion: '  Bodas  de   prata ',
+        relationship: 'Sogra d’Ana',
+        tone: 'formal',
+      },
+      [],
+    );
+
+    expect(request).toMatchObject({
+      occasion: 'Bodas de prata',
+      relationship: "Sogra d'Ana",
     });
   });
 
