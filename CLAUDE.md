@@ -73,5 +73,6 @@ Anything that is not obvious from the code goes here.
 - The API and the app are independent npm projects: no workspaces, no shared
   package, no root `package.json`. Each has its own Prettier, `.editorconfig`,
   `.gitattributes`, `.nvmrc` and `.gitignore` (decided on 2026-12-08).
-- Code, comments, commits and docs are in English.
+- Code, comments, commits and docs are in English, except the root
+  `README.md`, which is in Brazilian Portuguese (decided on 2026-12-09).
 - Comments explain why, never what.

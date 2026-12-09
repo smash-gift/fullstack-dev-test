@@ -282,3 +282,10 @@ Changes (T12):
 ## T14 README
 
 Run (Docker and without Docker), architecture diagram, API contract, decisions and trade-offs (why Cloud Functions and anonymous auth, failure table, why fallback is 200, why one provider and an English fallback catalog (a second model before the catalog as a production option), cache and "Get different ones", rate limit), cost in production, evals result, and how AI was used. The original statement moves to `docs/challenge.md` with its image.
+
+Changes (T14):
+
+- The README is in Brazilian Portuguese, an exception to "docs are in
+  English" in `CLAUDE.md`. Reason: user decision on 2026-12-09; the UI is
+  already in Portuguese. `docs/challenge.md` keeps the original statement in
+  English.
