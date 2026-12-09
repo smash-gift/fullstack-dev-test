@@ -174,6 +174,20 @@ Changes (T06):
 - `gift-message-api/Dockerfile`: Node + JRE 21 + pinned `firebase-tools`; builds the TypeScript; the entrypoint writes `.secret.local` from `OPENAI_API_KEY` (empty → `LLM_PROVIDER=fake` with a clear warning) and runs `firebase emulators:start`.
 - Root `compose.yaml` with the `firebase` service and a healthcheck; root `.env.example`, and `.env` added to the root `.gitignore`.
 
+Changes (T07):
+
+- `runtime: nodejs22` and a Node 22 image instead of the latest supported
+  runtime (`nodejs24`). Reason: the project runs Node 22 (`.nvmrc`,
+  `@types/node`); user decision on 2026-12-08.
+- The entrypoint also writes `.env.local` from `LLM_PROVIDER`,
+  `FAKE_LLM_MODE` and `OPENAI_MODEL`, and starts the emulators with
+  `--non-interactive`. Reason: the emulator reads params only from dotenv
+  files and prompts for the missing ones; `--non-interactive` makes it take
+  the defaults. `OPENAI_MODEL` has no default in code, so `compose.yaml` sets
+  `gpt-4.1-mini` (user decision on 2026-12-08).
+- With no key, `.secret.local` gets a placeholder. Reason: with no value the
+  emulator asks Secret Manager, which a `demo-` project cannot reach.
+
 ## T08 App scaffold
 
 - `gift-message-app` is an independent npm project like the API (see T01): its own lockfile, `tsconfig.json`, Prettier with `format`/`format:check`, `.editorconfig`, `.gitattributes`, `.nvmrc` and `.gitignore`. The Stop hook picks it up once it has a `package.json`.

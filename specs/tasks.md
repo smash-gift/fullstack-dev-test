@@ -19,7 +19,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
   Done: unit tests for error mapping, fake modes, and that user input never reaches the system prompt; Firestore adapters tested against the emulator.
 - [x] T06 Cloud Function: HTTP function, token verification, request id, CORS off, error mapping (FR-01, FR-02, FR-04).
   Done: tests of the handler for 200, cache, fallback, 400, 401, 429 and 500.
-- [ ] T07 Emulator and Docker: `firebase.json`, `demo-` project, secrets for the emulator, Dockerfile for the emulator suite, `compose.yaml` (FR-20).
+- [x] T07 Emulator and Docker: `firebase.json`, `demo-` project, secrets for the emulator, Dockerfile for the emulator suite, `compose.yaml` (FR-20).
   Done: `docker compose up` serves the function and a `curl` with an emulator token gets suggestions.
 
 ## Web

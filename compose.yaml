@@ -1,0 +1,36 @@
+services:
+  firebase:
+    build: ./gift-message-api
+    # Reaps the emulators' child processes and passes the stop signal on.
+    init: true
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # The code has no default model: it is chosen where the API runs.
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      FAKE_LLM_MODE: ${FAKE_LLM_MODE:-}
+    ports:
+      - '4000:4000' # Emulator UI
+      - '5001:5001' # Functions
+      - '8080:8080' # Firestore
+      - '9099:9099' # Auth
+      # Hub, logging and Firestore websocket: the UI's browser side uses them.
+      - '4400:4400'
+      - '4500:4500'
+      - '9150:9150'
+    healthcheck:
+      # Healthy once the Functions emulator has loaded the function.
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:5001/backends')
+          .then((res) => res.json())
+          .then(({ backends }) => backends.some((b) =>
+          b.functionTriggers.some((t) => t.entryPoint === 'suggestions')))
+          .then((loaded) => process.exit(loaded ? 0 : 1),
+          () => process.exit(1))
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
