@@ -13,8 +13,10 @@ every task is checked, say so and stop.
 
 ## 2. Read what the task needs
 
-- Its section in `specs/plan.md` (`## T03 ...` for T03), and any deviation
-  already recorded there.
+- Only its section of `specs/plan.md`: find `## T03` with Grep (`-n`) and Read
+  from that line to the next `## ` heading (offset and limit), never the whole
+  file. It holds the task's recorded deviations. Read the Architecture section
+  too only when the task touches layers or imports.
 - Every FR it cites in `specs/spec.md`.
 - `AGENTS.md` (it arrives with T01) and `CLAUDE.md`.
 
