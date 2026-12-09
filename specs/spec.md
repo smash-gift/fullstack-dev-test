@@ -39,7 +39,7 @@ A user picks or types an occasion and a relationship, optionally picks a tone, a
 - FR-16: One App Router page with occasion and relationship inputs (pick or type), a tone choice, a submit button, the results and a "Get different ones" action.
 - FR-17: The page shows loading, success, fallback and error states, and is usable on a mobile viewport.
 - FR-18: The browser calls a Next.js Route Handler with the user's ID token. The Route Handler calls the function at a configurable `SUGGESTIONS_API_URL`. The function URL and the OpenAI key never reach the browser.
-- FR-19: The web app separates UI, API client and state (feature-first: api, model, use-cases, hooks, ui).
+- FR-19: The web app separates UI, API client and state (feature-first: api, model, hooks, ui).
 
 ### Run and tooling
 

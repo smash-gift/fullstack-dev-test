@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import type { SuggestionRequest } from '@/features/gift-message/model/contract';
-import type { ScreenState } from '@/features/gift-message/model/screen-state';
 import {
   buildSuggestionRequest,
   type SuggestionFormValues,
   suggestionFormSchema,
-} from '@/features/gift-message/use-cases/build-suggestion-request';
-import { mapApiError } from '@/features/gift-message/use-cases/map-api-error';
+} from '@/features/gift-message/model/build-suggestion-request';
+import type { SuggestionRequest } from '@/features/gift-message/model/contract';
+import { mapApiError } from '@/features/gift-message/model/map-api-error';
+import type { ScreenState } from '@/features/gift-message/model/screen-state';
 import { useGiftSuggestionsMutation } from './use-gift-suggestions-mutation';
 
 type SuggestionsMutation = ReturnType<typeof useGiftSuggestionsMutation>;

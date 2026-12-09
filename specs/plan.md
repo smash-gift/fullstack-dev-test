@@ -17,7 +17,7 @@ flowchart LR
 
 - No shared package: the API and the app are independent npm projects, and each declares the HTTP contract (Zod) on its own. `specs/spec.md` is the reference, kept in sync by hand.
 - `gift-message-api`: Firebase Cloud Functions (2nd gen), modular and hexagonal. Each module under `src/modules/` has `domain`, `application` (with `ports/`), `infra` and `http`; `domain` and `application` import nothing from Firebase, OpenAI or `infra`. `shared/` holds what every module uses (errors, logging, time), `config/` the params. `composition-root.ts` builds everything by hand, with no DI container.
-- `gift-message-app`: Next.js App Router, feature-first (`features/gift-message/{api,model,use-cases,hooks,ui}`), container/view components, server state in React Query.
+- `gift-message-app`: Next.js App Router, feature-first (`features/gift-message/{api,model,hooks,ui}`), container/view components, server state in React Query.
 - Local run: the Firebase Emulator Suite (Auth, Firestore, Functions) and the app in Docker Compose, project `demo-gift-message`, no Firebase account.
 
 ### API layout
@@ -54,13 +54,22 @@ Changes (after T05):
 
 ```
 gift-message-app/src/
-  app/              layout.tsx, page.tsx, api/suggestions/route.ts
+  app/              layout.tsx, page.tsx, api/suggestions/ (route.ts, responses.ts)
   features/gift-message/
-    api/ model/ use-cases/ hooks/ ui/
-  infra/            config/, firebase/, http/
-  shared/           providers/
+    api/ model/ hooks/ ui/
+  infra/            config/, firebase/, http/, logging/
+  shared/           lib/, providers/
   components/ui/    shadcn/ui primitives
 ```
+
+Changes (after T10):
+
+- No `use-cases/` folder: `build-suggestion-request` and `map-api-error` live
+  in `model/`, which holds the contract, the types and the rules, as in
+  Feature-Sliced Design. Reason: user decision on 2026-12-09; "use case" is a
+  Clean Architecture term for an operation that orchestrates, and these files
+  only validate and map. The files moved with no change in behavior, so the
+  T09 section keeps its original paths.
 
 ## T01 Repository setup
 
@@ -250,7 +259,7 @@ Changes (T10):
 
 ## T11 App tests
 
-Vitest + Testing Library (jsdom), queries by role and label: use-cases; the container (idle, loading skeleton then 3 suggestions, fallback notice, exclude on "Get different ones", 429 message, generic error with working retry); the Route Handler (400 and 401 without calling the API, 200 with the token forwarded, 502).
+Vitest + Testing Library (jsdom), queries by role and label: the model rules (`build-suggestion-request`, `map-api-error`); the container (idle, loading skeleton then 3 suggestions, fallback notice, exclude on "Get different ones", 429 message, generic error with working retry); the Route Handler (400 and 401 without calling the API, 200 with the token forwarded, 502).
 
 ## T12 End-to-end
 

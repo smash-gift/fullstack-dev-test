@@ -38,7 +38,9 @@ Rules every agent follows in this repository. `specs/plan.md` has the details.
 
 ## App (`gift-message-app`)
 
-- Feature-first: `features/<domain>/{api, model, use-cases, hooks, ui}`.
+- Feature-first: `features/<domain>/{api, model, hooks, ui}`. `model` holds
+  the contract, the types and the rules (validation, mapping), as in
+  Feature-Sliced Design.
 - Imports: `app` imports features, shared and infra (Route Handlers wire the
   server's infra). Features import shared and infra, never other features.
   Shared and infra never import features.
@@ -48,7 +50,7 @@ Rules every agent follows in this repository. `specs/plan.md` has the details.
 - Hooks are named `use-<domain>-query`, `use-<domain>-mutation` and
   `use-<screen>-state`.
 - The api layer only does HTTP and returns typed DTOs. Validation and mapping
-  live in use-cases.
+  live in `model`.
 - shadcn/ui files in `components/ui` are primitives: no app logic in them.
 
 ## Forbidden
