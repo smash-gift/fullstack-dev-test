@@ -36,4 +36,6 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 - [x] T12 Playwright: Birthday + Friend against the emulator with the fake provider, plus the fallback state.
 - [x] T13 Prompt evals script (FR-21).
 - [x] T14 README: run instructions, architecture diagram, decisions and trade-offs, cost and caching, AI usage.
-- [ ] T15 Final check: every acceptance item in `spec.md`, open the PR.
+- [x] T15 Final check: every acceptance item in `spec.md`, open the PR.
+- [x] T16 List ids, free text and Portuguese messages: occasion and relationship as an English id from a list or free text in both contracts, Portuguese labels sent as ids by the app, messages (prompt, fallback catalog, fake provider) always in Brazilian Portuguese.
+  Done: tests in both projects cover ids and free text; the fallback catalog passes the guardrails in pt-BR; spec, plan and README updated.

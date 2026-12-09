@@ -2,12 +2,12 @@
 
 ## Goal
 
-A user picks or types an occasion and a relationship, optionally picks a tone, and gets 2–3 short gift card messages written by an LLM. They can ask for different ones. When the LLM fails, they still get useful messages and a clear signal that these are standard ones.
+A user picks an occasion and a relationship from lists or types their own, optionally picks a tone, and gets 2–3 short gift card messages in Brazilian Portuguese written by an LLM. They can ask for different ones. When the LLM fails, they still get useful messages and a clear signal that these are standard ones.
 
 ## Main flow
 
 1. The user opens the web app on desktop or mobile. The app signs them in anonymously with Firebase Auth, with no UI for it.
-2. They choose or type an occasion (e.g. birthday) and a relationship (e.g. friend), and optionally pick a tone (heartfelt, formal, funny).
+2. They pick or type an occasion (e.g. birthday) and a relationship (e.g. female friend); the lists are shown in Portuguese. They optionally pick a tone (heartfelt, formal, funny).
 3. They request suggestions and see a loading state.
 4. They see 2–3 messages, each one copyable.
 5. They can ask for different ones, and the new messages do not repeat the ones on screen.
@@ -19,15 +19,15 @@ A user picks or types an occasion and a relationship, optionally picks a tone, a
 ### API (Firebase Cloud Function)
 
 - FR-01: The API is a Firebase Cloud Function (2nd gen, HTTP), separate from the Next.js app.
-- FR-02: `POST` to the `suggestions` function takes `{ occasion, relationship, tone?, exclude? }` and returns `{ requestId, source, suggestions }`, with `source` one of `llm`, `cache`, `fallback`, and 2–3 suggestions of 1–2 sentences. The LLM writes them in the language the occasion and relationship are typed in, and in English when that is unclear.
-- FR-03: `occasion` and `relationship` are free text, trimmed and normalized, 2–50 characters: letters, spaces, hyphens and apostrophes. `tone` is one of `heartfelt` (default), `formal`, `funny`. `exclude` holds up to 6 previously shown messages, up to 200 characters each. Invalid input returns 400 `INVALID_INPUT`.
+- FR-02: `POST` to the `suggestions` function takes `{ occasion, relationship, tone?, exclude? }` and returns `{ requestId, source, suggestions }`, with `source` one of `llm`, `cache`, `fallback`, and 2–3 suggestions of 1–2 sentences, always in Brazilian Portuguese.
+- FR-03: `occasion` is an id from the list `birthday`, `wedding_anniversary`, `wedding`, `graduation`, `baby_shower`, `thank_you`, `get_well`, `christmas`, `mothers_day`, `fathers_day`, `retirement`, `new_home`, or free text. `relationship` is an id from the list `female_friend`, `male_friend`, `girlfriend`, `boyfriend`, `wife`, `husband`, `mother`, `father`, `sister`, `brother`, `grandmother`, `grandfather`, `coworker`, `boss`, `female_teacher`, `male_teacher`, or free text; the gender is in the id where Portuguese needs it to agree with the recipient. Free text is trimmed and normalized, 2–50 characters: letters, spaces, hyphens and apostrophes. Ids are English; only what the user reads is Portuguese. `tone` is one of `heartfelt` (default), `formal`, `funny`. `exclude` holds up to 6 previously shown messages, up to 200 characters each. Invalid input returns 400 `INVALID_INPUT`.
 - FR-04: Every request carries a Firebase ID token (anonymous user). The function verifies it with the Admin SDK and uses the uid for rate limiting. A missing or invalid token returns 401 `UNAUTHENTICATED`.
 - FR-05: The function calls one LLM provider (OpenAI). The key is a Cloud Functions secret and never leaves the function.
 - FR-06: User data never goes into the system prompt. Occasion, relationship, tone and excluded messages are sent as delimited JSON data in the user message.
 - FR-07: The LLM output is requested as structured output and validated again in code: count, length, no placeholders, no URLs, no duplicates, and no repeat of an excluded message.
 - FR-08: Every LLM call has a per-attempt timeout, and the request has a total time budget that ends before the function timeout.
 - FR-09: Transient failures (timeout, 429, 5xx, network) are retried with exponential backoff and jitter, within the budget. Configuration failures (400, 401, 403) and invalid output are not retried.
-- FR-10: When the LLM fails for any reason, the function returns 200 with curated English messages and `source: "fallback"`. Raw provider errors never reach the client.
+- FR-10: When the LLM fails for any reason, the function returns 200 with curated Brazilian Portuguese messages and `source: "fallback"`. Raw provider errors never reach the client.
 - FR-11: The first successful answer for each normalized `occasion + relationship + tone` is cached in Firestore with an expiry. A request with `exclude` skips the cache. Fallback answers are never cached.
 - FR-12: Rate limit per uid in Firestore (fixed window). When exceeded: 429 `RATE_LIMITED` with `Retry-After`, and the LLM is not called.
 - FR-13: Model, temperature, max output tokens, timeouts, retries, cache TTL and rate limit come from function params, not from code.
@@ -36,7 +36,7 @@ A user picks or types an occasion and a relationship, optionally picks a tone, a
 
 ### Web (Next.js)
 
-- FR-16: One App Router page with occasion and relationship inputs (pick or type), a tone choice, a submit button, the results and a "Get different ones" action.
+- FR-16: One App Router page with occasion and relationship inputs (pick from Portuguese labels, which go as English ids, or type free text), a tone choice, a submit button, the results and a "Get different ones" action.
 - FR-17: The page shows loading, success, fallback and error states, and is usable on a mobile viewport.
 - FR-18: The browser calls a Next.js Route Handler with the user's ID token. The Route Handler calls the function at a configurable `SUGGESTIONS_API_URL`. The function URL and the OpenAI key never reach the browser.
 - FR-19: The web app separates UI, API client and state (feature-first: api, model, hooks, ui).
@@ -66,11 +66,11 @@ All error bodies follow `{ error: { code, message }, requestId }`.
 - Accounts beyond anonymous auth.
 - Streaming and tool calling (a single short generation with no external data or actions).
 - A second model or provider before the fallback catalog (the README describes it as a production option).
-- Fallback messages in languages other than English.
+- Messages in languages other than Brazilian Portuguese.
 
 ## Acceptance
 
-- `docker compose up`, open the app, Birthday + Friend works end-to-end with a real key.
+- `docker compose up`, open the app, Aniversário + Amiga (`birthday` + `female_friend`) works end-to-end with a real key.
 - With the fake provider and each failure mode, the page shows the matching state.
 - API tests cover the happy path, cache, exclude, each failure kind falling back, validation, auth and rate limit.
 - Web tests cover the page states and the Route Handler; one Playwright test covers the main flow.

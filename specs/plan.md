@@ -289,3 +289,31 @@ Changes (T14):
   English" in `CLAUDE.md`. Reason: user decision on 2026-12-09; the UI is
   already in Portuguese. `docs/challenge.md` keeps the original statement in
   English.
+
+## T16 List ids, free text and Portuguese messages
+
+Changes (T16), user decisions on 2026-12-09, after T15:
+
+- `occasion` and `relationship` take an English id from a list (gendered
+  where Portuguese needs it: `female_friend`, `male_friend`) or free text,
+  in both copies of the contract and in `GiftRequest`. Free text keeps the
+  FR-03 rule and normalization, so " Birthday " still lands on `birthday`.
+  Reason: the contract and everything technical stays in English, the
+  statement asks to "choose or type", and a listed pair has one right entry
+  in the cache and in the fallback catalog.
+- The app keeps the text inputs with a datalist, now of Portuguese labels.
+  `build-suggestion-request` sends a label from the list as its id
+  (case-insensitive) and anything else as typed.
+- The messages are always in Brazilian Portuguese: the prompt
+  `gift-message.v1` is rewritten (writes in pt-BR whatever the typed
+  language, agrees with the recipient's gender from the id, avoids words that
+  need the sender's gender), and the fallback catalog and the fake provider are in pt-BR. The
+  catalog is keyed by the ids; free text and listed occasions without their
+  own messages get the generic set. The fallback notice no longer says the
+  messages are in English.
+- The evals dataset uses the ids, plus typed text in Portuguese and Spanish
+  and the prompt injection cases in the typed fields and in `exclude`.
+- The prompt keeps the name `gift-message.v1` and its earlier eval result
+  is deleted: the earlier text never shipped, so there is no older version
+  to tell apart, and the emulator keeps no cache between runs. User decision
+  on 2026-12-09.
