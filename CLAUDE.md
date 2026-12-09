@@ -12,7 +12,9 @@ Every npm command runs inside a project (`gift-message-api`, and
   `http://localhost:5001/demo-gift-message/us-central1/suggestions` and the
   Emulator UI at `http://localhost:4000`. Without `OPENAI_API_KEY` in `.env`
   (see `.env.example`) the API uses the fake provider.
-- Run the app: TODO (T08; joins `docker compose up` in T10)
+- Run the app, from `gift-message-app`, with the API up: copy `.env.example`
+  to `.env.local`, then `npm run dev` (`http://localhost:3000`). It joins
+  `docker compose up` in T10.
 - Tests: `npm run test` (the API has it from T02)
 - Firestore adapter tests (API, Java 21+): `npm run test:emulator`; without
   Java 21, from the root:
@@ -51,6 +53,10 @@ Anything that is not obvious from the code goes here.
 - The API's ESLint enforces the import rules of `AGENTS.md` with
   `no-restricted-imports`. It lists the modules from `src/modules/`, so a new
   module is checked with no change to `eslint.config.js`.
+- The app's `typecheck` runs `next typegen` first: types such as
+  `LayoutProps` come from `.next/types`, which a fresh checkout lacks.
+- shadcn/ui v4 (`radix-nova`) has no `form`: use `field`. Its `cn()` comes
+  from the `cn` package, re-exported in `shared/lib/utils.ts`.
 - The HTTP contract is declared twice on purpose (the API's `contract.ts` and
   the app's `model/`). Change `specs/spec.md` and both sides together.
 

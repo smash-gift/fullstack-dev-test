@@ -196,6 +196,15 @@ Changes (T07):
 - `infra/config/env.ts` (server-only): `SUGGESTIONS_API_URL`. `env.client.ts`: `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_API_KEY` (any value in the emulator), `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL`.
 - `infra/firebase/`: app initialized once, Auth connected to the emulator when the URL is set, `getIdToken()` that signs in anonymously first. An `AuthProvider` signs in on load, with no UI.
 
+Changes (T08):
+
+- shadcn/ui `field` (with `separator`) instead of `form`. Reason: in shadcn v4
+  (style `radix-nova`) `form` is an empty registry item; `field` replaces it
+  and does not need react-hook-form. User decision on 2026-12-09.
+- shadcn's `cn()` helper lives in `shared/lib/utils.ts` (the `utils` alias of
+  `components.json`) instead of `lib/`. Reason: keep every shared helper under
+  `shared/`, which features may import.
+
 ## T09 Feature gift-message
 
 - `model/`: the app's own copy of the contract (Zod schemas and types from `specs/spec.md`, the same shapes as the API's `contract.ts`), options (occasions, relationships, tones), screen state as a discriminated union (`idle | loading | success | fallback | error`).
