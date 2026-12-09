@@ -11,7 +11,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 
 ## API
 
-- [ ] T03 Domain: gift request value object, message rules, fallback catalog, error hierarchy (FR-03, FR-07, FR-10).
+- [x] T03 Domain: gift request value object, message rules, fallback catalog, error hierarchy (FR-03, FR-07, FR-10).
   Done: unit tests for normalization, each rule and fallback selection.
 - [ ] T04 Application: ports, retry policy, `SuggestMessages` use case (FR-08 to FR-12).
   Done: unit tests for the happy path, cache hit, exclude skipping the cache, each failure kind falling back, fallback not cached, backoff and budget, rate limit refusing before the LLM.
