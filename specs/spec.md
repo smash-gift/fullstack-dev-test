@@ -19,7 +19,7 @@ A user picks or types an occasion and a relationship, optionally picks a tone, a
 ### API (Firebase Cloud Function)
 
 - FR-01: The API is a Firebase Cloud Function (2nd gen, HTTP), separate from the Next.js app.
-- FR-02: `POST` to the `suggestions` function takes `{ occasion, relationship, tone?, exclude? }` and returns `{ requestId, source, suggestions }`, with `source` one of `llm`, `cache`, `fallback`, and 2–3 suggestions of 1–2 sentences.
+- FR-02: `POST` to the `suggestions` function takes `{ occasion, relationship, tone?, exclude? }` and returns `{ requestId, source, suggestions }`, with `source` one of `llm`, `cache`, `fallback`, and 2–3 suggestions of 1–2 sentences. The LLM writes them in the language the occasion and relationship are typed in, and in English when that is unclear.
 - FR-03: `occasion` and `relationship` are free text, trimmed and normalized, 2–50 characters: letters, spaces, hyphens and apostrophes. `tone` is one of `heartfelt` (default), `formal`, `funny`. `exclude` holds up to 6 previously shown messages, up to 200 characters each. Invalid input returns 400 `INVALID_INPUT`.
 - FR-04: Every request carries a Firebase ID token (anonymous user). The function verifies it with the Admin SDK and uses the uid for rate limiting. A missing or invalid token returns 401 `UNAUTHENTICATED`.
 - FR-05: The function calls one LLM provider (OpenAI). The key is a Cloud Functions secret and never leaves the function.
@@ -27,7 +27,7 @@ A user picks or types an occasion and a relationship, optionally picks a tone, a
 - FR-07: The LLM output is requested as structured output and validated again in code: count, length, no placeholders, no URLs, no duplicates, and no repeat of an excluded message.
 - FR-08: Every LLM call has a per-attempt timeout, and the request has a total time budget that ends before the function timeout.
 - FR-09: Transient failures (timeout, 429, 5xx, network) are retried with exponential backoff and jitter, within the budget. Configuration failures (400, 401, 403) and invalid output are not retried.
-- FR-10: When the LLM fails for any reason, the function returns 200 with curated messages and `source: "fallback"`. Raw provider errors never reach the client.
+- FR-10: When the LLM fails for any reason, the function returns 200 with curated English messages and `source: "fallback"`. Raw provider errors never reach the client.
 - FR-11: The first successful answer for each normalized `occasion + relationship + tone` is cached in Firestore with an expiry. A request with `exclude` skips the cache. Fallback answers are never cached.
 - FR-12: Rate limit per uid in Firestore (fixed window). When exceeded: 429 `RATE_LIMITED` with `Retry-After`, and the LLM is not called.
 - FR-13: Model, temperature, max output tokens, timeouts, retries, cache TTL and rate limit come from function params, not from code.
@@ -65,6 +65,8 @@ All error bodies follow `{ error: { code, message }, requestId }`.
 - Real deploy (the emulator is enough; the README explains what deploy would need).
 - Accounts beyond anonymous auth.
 - Streaming and tool calling (a single short generation with no external data or actions).
+- A second model or provider before the fallback catalog (the README describes it as a production option).
+- Fallback messages in languages other than English.
 
 ## Acceptance
 
