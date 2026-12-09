@@ -112,6 +112,12 @@ The API's HTTP contract in `gift-message-api/src/entrypoints/contract.ts`, Zod 4
   7. any `LlmError` → fallback with `source: "fallback"`, never cached; `LlmConfigurationError` logged as error, the rest as warn;
   8. one log line per request: requestId, uid hash, source, latency, attempts, model, prompt version, tokens, estimated cost.
 
+Changes (T04):
+
+- `promptVersion` is a property of `MessageGenerator`, and `generate` returns
+  `{ texts, model, usage? }`. Reason: the cache key needs the prompt version
+  before the call, to look up the cache; user decision on 2026-12-08.
+
 ## T05 Outbound adapters
 
 - `infra/config/params.ts`: Firebase params (`defineString`, `defineInt`) and the `OPENAI_API_KEY` secret (`defineSecret`). Params: `LLM_PROVIDER` (openai | fake), `OPENAI_MODEL` (no default in code), `OPENAI_TEMPERATURE` 0.8, `OPENAI_MAX_OUTPUT_TOKENS` 300, `LLM_ATTEMPT_TIMEOUT_MS` 6000, `LLM_TOTAL_BUDGET_MS` 12000, `LLM_MAX_ATTEMPTS` 2, `CACHE_TTL_SECONDS` 86400, `RATE_LIMIT_MAX` 10, `RATE_LIMIT_WINDOW_SECONDS` 60, `FAKE_LLM_MODE`, optional prices per 1M tokens. Mapped to a typed config object; the domain never reads params.

@@ -13,7 +13,7 @@ Mark a task `[x]` only when its done criteria hold and lint, typecheck and tests
 
 - [x] T03 Domain: gift request value object, message rules, fallback catalog, error hierarchy (FR-03, FR-07, FR-10).
   Done: unit tests for normalization, each rule and fallback selection.
-- [ ] T04 Application: ports, retry policy, `SuggestMessages` use case (FR-08 to FR-12).
+- [x] T04 Application: ports, retry policy, `SuggestMessages` use case (FR-08 to FR-12).
   Done: unit tests for the happy path, cache hit, exclude skipping the cache, each failure kind falling back, fallback not cached, backoff and budget, rate limit refusing before the LLM.
 - [ ] T05 Outbound adapters: OpenAI generator with structured output and versioned prompt, fake generator, Firestore cache and rate limit stores, in-memory versions for tests, logger, params (FR-05, FR-06, FR-13 to FR-15).
   Done: unit tests for error mapping, fake modes, and that user input never reaches the system prompt; Firestore adapters tested against the emulator.
