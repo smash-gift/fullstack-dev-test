@@ -26,3 +26,12 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [backend, web]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --file ${{ matrix.app }}/Dockerfile --tag ${{ matrix.app }}:ci .
