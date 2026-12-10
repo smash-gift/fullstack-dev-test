@@ -1,10 +1,10 @@
 # Gift card message suggester
 
-An AI-powered gift card message suggester. Pick or type an **occasion** (birthday, wedding, thank you…) and your **relationship** with the recipient (friend, colleague, parent…), and get **three short messages** for the card, written by an LLM (OpenAI `gpt-4o-mini`). When the LLM is unavailable, the app still answers with curated messages.
+An AI-powered gift card message suggester. Pick or type an **occasion** (birthday, wedding, thank you…) and your **relationship** with the recipient (friend, colleague, parent…), and get **three short messages** for the card, written by an LLM (OpenAI `gpt-4o-mini`). Choose one and see it written on a greeting card whose design follows the occasion. When the LLM is unavailable, the app still answers with curated messages.
 
 - **Backend:** Fastify service (TypeScript) in [`backend/`](backend).
 - **Web app:** Next.js App Router (TypeScript, Tailwind, shadcn/ui, TanStack Query) in [`web/`](web).
-- The challenge statement is in [`docs/challenge.md`](docs/challenge.md). The spec and tickets are GitHub issues [#1](https://github.com/NandoMB/fullstack-dev-test/issues/1) to [#9](https://github.com/NandoMB/fullstack-dev-test/issues/9).
+- The challenge statement is in [`docs/challenge.md`](docs/challenge.md). The spec and tickets are GitHub issues [#1](https://github.com/NandoMB/fullstack-dev-test/issues/1) to [#9](https://github.com/NandoMB/fullstack-dev-test/issues/9), plus [#18](https://github.com/NandoMB/fullstack-dev-test/issues/18) for the card studio UI.
 
 ## Contents
 
@@ -100,7 +100,7 @@ backend/src
 web/src
 ├── app/page.tsx                # the page
 ├── app/api/suggestions/        # Route Handler: proxy to the backend
-├── components/                 # UI: form with presets, results, fallback notice, errors
+├── components/                 # UI: card studio (pills + Other, message picker, 3D greeting card), errors
 ├── hooks/use-suggestions.ts    # state: TanStack Query
 └── lib/                        # API client, contract types, env validation
 ```
@@ -230,7 +230,8 @@ I chose a Route Handler over a Server Action because the contract is a plain HTT
 
 - **Fastify instead of NestJS.** One endpoint does not justify NestJS. A layered Fastify app (route → service → `LlmProvider` interface) with injected dependencies gives the same testability with far less code.
 - **TanStack Query instead of a global store.** The only server state is "suggestions for the last submitted input". A query keyed by that input provides loading and error states, cancellation of stale requests and a client cache. The form fields are local state; there is no shared global state, so no Zustand or Redux. The client never retries, because the backend already retries and falls back.
-- **Free text plus presets.** Presets make the common cases one click away, and free text covers everything else. The backend validates the input strictly in both cases.
+- **Presets plus "Other".** Pills make the common cases one click away, and an "Other" pill reveals a text field for everything else. The backend validates the input strictly in both cases.
+- **A card studio instead of a plain list.** The suggestions are a means to an end: a message on a card. The page shows a greeting card that turns over in 3D, with a front designed for the occasion (modern or classic style) and the chosen message handwritten on the back. It turns to the front when the occasion, relationship or style changes, and to the back when a message is chosen. The flip respects reduced motion and has a keyboard-accessible button. The look follows the company's public palette and type (purple ink and primary, Rubik and Inter), without its logo or artwork. I validated this as a throwaway local prototype before making it the main page.
 - **Node 24.** Node 20, the version named in the challenge, reached end of life in April 2026. `engines` still accepts `>=20.9`.
 - **Oxlint + Oxfmt** instead of ESLint + Prettier: faster, and type-aware lint rules are included.
 
@@ -284,10 +285,11 @@ The GitHub Actions CI runs `check` and builds both Docker images on every pull r
   - rate limiting and IP trust;
   - cache behavior (hits, TTL, LRU eviction, fallback never cached);
   - a snapshot of the prompt.
-- **Web (25 tests, Vitest + Testing Library).** The page is rendered with a real `QueryClient` and a mocked `fetch`:
-  - loading, success, fallback notice, and each error state;
+- **Web (29 tests, Vitest + Testing Library).** The page is rendered with a real `QueryClient` and a mocked `fetch`:
+  - loading, the "Choose one" picker, fallback notice, and each error state;
   - retry on re-submit;
-  - presets and free text.
+  - presets, the "Other" text field, and the 40-character limit;
+  - the card: theme follows the occasion, the chosen message is written on the back, and it turns to the front when the occasion changes.
 
   The Route Handler is tested on its own: secret forwarding, the `x-forwarded-for` rule, 415/413, and mapping of backend errors.
 
@@ -298,8 +300,8 @@ AI use was expected for this role, so I treated it as part of the work and kept 
 **Workflow**
 
 1. **Planning by interview.** I ran a "grill me" session: Claude asked one round of design questions at a time, each with a recommended answer, and I accepted, changed or rejected each one. Nothing was implemented until we agreed on the whole design.
-2. **Spec and tickets.** The agreed design became a spec ([#1](https://github.com/NandoMB/fullstack-dev-test/issues/1)). It was split into vertical-slice tickets (#2–#9), each delivering a working path through backend, proxy, UI and tests.
-3. **One stacked pull request per ticket** (#10–#17), each with tests and real evidence: runs against the real OpenAI API, `curl` output and Docker checks. I review and merge them in order.
+2. **Spec and tickets.** The agreed design became a spec ([#1](https://github.com/NandoMB/fullstack-dev-test/issues/1)). It was split into vertical-slice tickets (#2–#9, later #18), each delivering a working path through backend, proxy, UI and tests.
+3. **One stacked pull request per ticket** (#10–#17, then #19), each with tests and real evidence: runs against the real OpenAI API, `curl` output and Docker checks. I review and merge them in order.
 4. **Guardrails for the agent:** `AGENTS.md` (commands, conventions, hard rules such as "the API key never reaches the browser" and "never open anything on the upstream repo without my authorization"), plus a hook that lints and formats every file the agent edits.
 
 **What I decided** (Claude laid out options and trade-offs; the choice was mine):
@@ -312,6 +314,7 @@ AI use was expected for this role, so I treated it as part of the work and kept 
 - The header name `x-api-key`, and deferring the security review to the end.
 - The delivery process: a spec, vertical tickets, stacked PRs that I review in order, nothing upstream without my approval.
 - Keeping the Node-based Docker health check after asking about `curl`.
+- **The card studio UI**: the idea of a card that turns over, a design that follows the occasion, choosing the message to put on it, and the company's visual identity. I directed it iteration by iteration on a local prototype (card size, layout, pills with "Other", copy, flip behavior) before promoting it to the main page.
 
 **What Claude proposed and I accepted:**
 

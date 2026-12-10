@@ -35,10 +35,22 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+const SUBMIT = "Suggest messages for my card";
+
 async function submitBirthdayFriend(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Birthday" }));
   await user.click(screen.getByRole("button", { name: "Friend" }));
-  await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+  await user.click(screen.getByRole("button", { name: SUBMIT }));
+}
+
+function stubSuggestions(source: "llm" | "fallback" = "llm") {
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ suggestions, source }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function cardPreview() {
+  return screen.getByRole("region", { name: "Card preview" });
 }
 
 afterEach(() => {
@@ -49,35 +61,65 @@ describe("Home page", () => {
   it("disables the submit button until both fields are filled", async () => {
     const user = userEvent.setup();
     renderPage();
-    const submit = screen.getByRole("button", { name: "Suggest messages" });
+    const submit = screen.getByRole("button", { name: SUBMIT });
 
     expect(submit).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Birthday" }));
     expect(submit).toBeDisabled();
-    await user.type(screen.getByLabelText("Relationship"), "Neighbor");
+    await user.click(screen.getByRole("button", { name: "Friend" }));
     expect(submit).toBeEnabled();
   });
 
-  it("shows a loading state, then three suggestions for Birthday + Friend", async () => {
+  it("shows the text field only after choosing Other", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.queryByLabelText("Other occasion")).not.toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", {
+        name: "Other",
+      }),
+    );
+    expect(screen.getByLabelText("Other occasion")).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: "Wedding" }));
+    expect(screen.queryByLabelText("Other occasion")).not.toBeInTheDocument();
+  });
+
+  it("styles the card after the occasion as it is chosen or typed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(within(cardPreview()).getByText("With Best Wishes")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Birthday" }));
+    expect(within(cardPreview()).getByText("Happy Birthday")).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", {
+        name: "Other",
+      }),
+    );
+    await user.type(screen.getByLabelText("Other occasion"), "retirement party");
+    expect(within(cardPreview()).getByText("Retirement Party")).toBeInTheDocument();
+  });
+
+  it("shows a loading state, then three messages to choose from for Birthday + Friend", async () => {
     const response = deferred<Response>();
     const fetchMock = vi.fn<typeof fetch>().mockReturnValue(response.promise);
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Birthday" }));
-    await user.click(screen.getByRole("button", { name: "Friend" }));
-    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+    await submitBirthdayFriend(user);
 
-    expect(screen.getByRole("status", { name: "Loading suggestions" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Writing suggestions…" })).toBeDisabled();
+    expect(screen.getByRole("status", { name: "Writing your message" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suggesting messages…" })).toBeDisabled();
 
     response.resolve(jsonResponse({ suggestions, source: "llm" }));
 
-    const list = await screen.findByRole("region", { name: "Suggestions" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getByText(suggestions[0])).toBeInTheDocument();
-
+    const choices = await screen.findByRole("group", { name: "Choose one" });
+    expect(within(choices).getAllByRole("radio")).toHaveLength(3);
+    expect(within(choices).getByRole("radio", { name: suggestions[0] })).toBeChecked();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/suggestions",
       expect.objectContaining({
@@ -87,19 +129,60 @@ describe("Home page", () => {
     );
   });
 
-  it("sends typed free-text values, trimmed", async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse({ suggestions, source: "llm" }));
-    vi.stubGlobal("fetch", fetchMock);
+  it("writes the chosen message on the back of the card", async () => {
+    stubSuggestions();
     const user = userEvent.setup();
     renderPage();
 
-    await user.type(screen.getByLabelText("Occasion"), "  Retirement ");
-    await user.type(screen.getByLabelText("Relationship"), "Mentor");
-    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+    await submitBirthdayFriend(user);
+    const choices = await screen.findByRole("group", { name: "Choose one" });
+    expect(within(cardPreview()).getAllByText(suggestions[0]).length).toBeGreaterThan(0);
 
-    await screen.findByRole("region", { name: "Suggestions" });
+    await user.click(within(choices).getByRole("radio", { name: suggestions[2] }));
+
+    const card = cardPreview();
+    expect(within(card).getByText("Dear friend,")).toBeInTheDocument();
+    expect(within(card).getAllByText(suggestions[2]).length).toBeGreaterThan(1);
+    expect(
+      within(card).getByRole("button", { name: "Show the front of the card" }),
+    ).toBeInTheDocument();
+  });
+
+  it("turns the card to the front when the occasion changes", async () => {
+    stubSuggestions();
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+    await screen.findByRole("group", { name: "Choose one" });
+    expect(screen.getByRole("button", { name: "Show the front of the card" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Wedding" }));
+    expect(
+      screen.getByRole("button", { name: "Show the message side of the card" }),
+    ).toBeInTheDocument();
+  });
+
+  it("sends typed free-text values, trimmed", async () => {
+    const fetchMock = stubSuggestions();
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", {
+        name: "Other",
+      }),
+    );
+    await user.type(screen.getByLabelText("Other occasion"), "  Retirement ");
+    await user.click(
+      within(screen.getByRole("group", { name: "Relationship" })).getByRole("button", {
+        name: "Other",
+      }),
+    );
+    await user.type(screen.getByLabelText("Other relationship"), "Mentor");
+    await user.click(screen.getByRole("button", { name: SUBMIT }));
+
+    await screen.findByRole("group", { name: "Choose one" });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/suggestions",
       expect.objectContaining({
@@ -109,35 +192,25 @@ describe("Home page", () => {
   });
 
   it("tells the person when the suggestions are standard ones", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ suggestions, source: "fallback" })),
-    );
+    stubSuggestions("fallback");
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Birthday" }));
-    await user.click(screen.getByRole("button", { name: "Friend" }));
-    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+    await submitBirthdayFriend(user);
 
-    const list = await screen.findByRole("region", { name: "Suggestions" });
-    expect(within(list).getByText(/AI writer is unavailable/)).toBeInTheDocument();
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    const choices = await screen.findByRole("group", { name: "Choose one" });
+    expect(within(choices).getByText(/AI writer is unavailable/)).toBeInTheDocument();
+    expect(within(choices).getAllByRole("radio")).toHaveLength(3);
   });
 
   it("shows no notice for AI-generated suggestions", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ suggestions, source: "llm" })),
-    );
+    stubSuggestions();
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Birthday" }));
-    await user.click(screen.getByRole("button", { name: "Friend" }));
-    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+    await submitBirthdayFriend(user);
 
-    await screen.findByRole("region", { name: "Suggestions" });
+    await screen.findByRole("group", { name: "Choose one" });
     expect(screen.queryByText(/AI writer is unavailable/)).not.toBeInTheDocument();
   });
 
@@ -201,18 +274,30 @@ describe("Home page", () => {
 
     await submitBirthdayFriend(user);
     await screen.findByRole("alert");
-    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+    await user.click(screen.getByRole("button", { name: SUBMIT }));
 
-    await screen.findByRole("region", { name: "Suggestions" });
+    await screen.findByRole("group", { name: "Choose one" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("limits each field to 40 characters", () => {
+  it("limits typed values to 40 characters", async () => {
+    const user = userEvent.setup();
     renderPage();
 
-    expect(screen.getByLabelText("Occasion")).toHaveAttribute("maxLength", "40");
-    expect(screen.getByLabelText("Relationship")).toHaveAttribute("maxLength", "40");
+    await user.click(
+      within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", {
+        name: "Other",
+      }),
+    );
+    await user.click(
+      within(screen.getByRole("group", { name: "Relationship" })).getByRole("button", {
+        name: "Other",
+      }),
+    );
+
+    expect(screen.getByLabelText("Other occasion")).toHaveAttribute("maxLength", "40");
+    expect(screen.getByLabelText("Other relationship")).toHaveAttribute("maxLength", "40");
   });
 
   it("tells the person to slow down when rate limited", async () => {
