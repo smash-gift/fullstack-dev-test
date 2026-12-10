@@ -271,12 +271,13 @@ What I would change before real traffic:
 
 ```bash
 npm run check        # lint (Oxlint, type-aware) + format check (Oxfmt) + typecheck + tests
-npm test             # tests only
+npm test             # unit and component tests only
+npm run test:e2e     # end-to-end tests (first time: npx playwright install chromium)
 ```
 
-The GitHub Actions CI runs `check` and builds both Docker images on every pull request.
+The GitHub Actions CI runs `check`, the end-to-end tests, and builds both Docker images on every pull request.
 
-- **Backend (60 tests, Vitest + Fastify `inject`).** Everything goes through HTTP, with a fake `LlmProvider` and an injected clock:
+- **Backend (65 tests, Vitest + Fastify `inject`).** Everything goes through HTTP, with a fake `LlmProvider` and an injected clock:
   - the happy path;
   - each failure type falls back without leaking details;
   - the retry happens only for transient errors, at most once, within budget;
@@ -292,6 +293,13 @@ The GitHub Actions CI runs `check` and builds both Docker images on every pull r
   - the card: theme follows the occasion, the chosen message is written on the back, and it turns to the front when the occasion changes.
 
   The Route Handler is tested on its own: secret forwarding, the `x-forwarded-for` rule, 415/413, and mapping of backend errors.
+
+- **End to end (Playwright, desktop and mobile).** The real stack runs: the browser, the Next.js Route Handler, the backend and its OpenAI adapter. Only OpenAI is replaced, by a small mock server that the SDK reaches through `OPENAI_BASE_URL`, so the tests need no key and the messages are deterministic. No test-only code ships in the backend.
+  - Birthday + Friend returns three messages, and the chosen one is written on the card.
+  - When the model fails, the page shows standard messages with the notice.
+  - The browser only ever talks to the web app, never to the backend or the model.
+
+  Ports and the build folder differ from `npm run dev`, so the end-to-end tests can run while the dev servers are up.
 
 ## How I used AI
 
