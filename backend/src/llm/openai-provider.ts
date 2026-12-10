@@ -75,7 +75,11 @@ export function createOpenAiProvider({ apiKey, model }: OpenAiProviderOptions): 
         }
       }
 
-      return { kind: "text", text: response.output_text };
+      const usage = response.usage && {
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+      };
+      return { kind: "text", text: response.output_text, ...(usage && { usage }) };
     },
   };
 }

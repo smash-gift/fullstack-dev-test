@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "evals": "tsx --env-file-if-exists=.env src/evals/run.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.0",

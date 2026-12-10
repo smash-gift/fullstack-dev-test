@@ -4,8 +4,16 @@ export type Prompt = {
   input: string;
 };
 
+/** Tokens a call used, when the provider reports them. */
+export type LlmUsage = {
+  inputTokens: number;
+  outputTokens: number;
+};
+
 /** What a single model call produced, before any validation. */
-export type LlmResult = { kind: "text"; text: string } | { kind: "refusal"; refusal: string };
+export type LlmResult =
+  | { kind: "text"; text: string; usage?: LlmUsage }
+  | { kind: "refusal"; refusal: string };
 
 export type GenerateOptions = {
   signal?: AbortSignal;
