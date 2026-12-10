@@ -3,6 +3,7 @@ import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
 
 import { LlmProviderError, type LlmFailureReason, type LlmResult } from "./llm/llm-provider.js";
+import { createUnconfiguredProvider } from "./llm/unconfigured-provider.js";
 import { fallbackSuggestions } from "./suggestions/fallback.js";
 import { fakeLlm, textResult, threeSuggestions } from "./test/fake-llm.js";
 import { authHeaders, buildTestApp } from "./test/test-app.js";
@@ -84,6 +85,26 @@ describe("POST /v1/suggestions when the LLM fails", () => {
       expect(logs).toContain("LLM failed; serving fallback");
     },
   );
+
+  it("serves fallback suggestions when no API key is configured, without retrying", async () => {
+    const { logger, lines } = captureLogs();
+    const app = buildTestApp({ llm: createUnconfiguredProvider(), logger });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/suggestions",
+      headers: authHeaders,
+      payload: { occasion: "Birthday", relationship: "Friend" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      suggestions: fallbackSuggestions("Birthday"),
+      source: "fallback",
+    });
+    expect(lines.join("")).toContain('"reason":"not_configured"');
+    expect(lines.join("")).not.toContain("retrying");
+  });
 
   it("uses generic fallback suggestions for an occasion without templates", async () => {
     const { response } = await suggest(failWith("server_error"), "Retirement party");

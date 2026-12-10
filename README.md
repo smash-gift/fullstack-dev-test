@@ -19,18 +19,17 @@ An AI-powered gift card message suggester. Pick or type an **occasion** (birthda
 
 ## Run it
 
-You need an OpenAI API key. The app uses `gpt-4o-mini`, which costs about US$ 0.0002 per request.
+**No API key needed to try it.** Without `OPENAI_API_KEY`, the app runs end to end and answers every request with curated fallback messages, under a "standard messages" notice. With a key, the messages come from `gpt-4o-mini`, at about US$ 0.0002 per request.
 
 ### Option A: Docker Compose (one command)
 
 Requires Docker with Compose v2.
 
 ```bash
-cp .env.example .env
-# Edit .env: set OPENAI_API_KEY, and INTERNAL_API_KEY to any random string of 16+ characters:
-#   openssl rand -hex 32
 docker compose up --build
 ```
+
+That is all. To use the LLM, or to set your own shared secret, copy `.env.example` to `.env` first and fill in `OPENAI_API_KEY` and, optionally, `INTERNAL_API_KEY` (`openssl rand -hex 32`). Without `.env`, Compose uses a local-only `INTERNAL_API_KEY`: the backend is not published, so only the web container can use it.
 
 Open **http://localhost:3000**.
 
@@ -42,7 +41,7 @@ Requires Node.js 20.9+ (24 recommended, see `.nvmrc`).
 
 ```bash
 npm install
-cp backend/.env.example backend/.env   # set OPENAI_API_KEY and INTERNAL_API_KEY
+cp backend/.env.example backend/.env   # set INTERNAL_API_KEY, and OPENAI_API_KEY to use the LLM
 cp web/.env.example web/.env           # set INTERNAL_API_KEY to the same value
 npm run dev
 ```
@@ -51,11 +50,11 @@ Open **http://localhost:3000**. The backend listens on http://127.0.0.1:4000, bu
 
 ### Environment variables
 
-Both apps validate their environment at startup and refuse to start with a clear message if something is missing.
+Both apps validate their environment at startup and refuse to start with a clear message if something is missing. A missing `OPENAI_API_KEY` is not an error: the backend logs a warning and serves fallback suggestions.
 
 | App     | Variable              | Required | Default              | Purpose                                                                           |
 | ------- | --------------------- | -------- | -------------------- | --------------------------------------------------------------------------------- |
-| backend | `OPENAI_API_KEY`      | yes      |                      | OpenAI key. Only the backend has it.                                              |
+| backend | `OPENAI_API_KEY`      | no       |                      | OpenAI key. Only the backend has it. Unset: fallback suggestions only.            |
 | backend | `INTERNAL_API_KEY`    | yes      |                      | Shared secret the web app must send in `x-api-key`. At least 16 characters.       |
 | backend | `OPENAI_MODEL`        | no       | `gpt-4o-mini`        | Model used for suggestions.                                                       |
 | backend | `PORT` / `HOST`       | no       | `4000` / `127.0.0.1` | Listen address (`0.0.0.0` inside Docker).                                         |
@@ -63,7 +62,7 @@ Both apps validate their environment at startup and refuse to start with a clear
 | web     | `INTERNAL_API_KEY`    | yes      |                      | Same value as the backend's.                                                      |
 | web     | `TRUST_PROXY_HEADERS` | no       | `false`              | Trust `x-forwarded-for` from an edge proxy (see [Rate limiting](#rate-limiting)). |
 
-With Docker Compose, set only `OPENAI_API_KEY`, `INTERNAL_API_KEY` and, optionally, `OPENAI_MODEL` in the root `.env`. Compose fills in the rest.
+With Docker Compose, every variable is optional: set `OPENAI_API_KEY`, `INTERNAL_API_KEY` and `OPENAI_MODEL` in the root `.env` as needed. Compose fills in the rest.
 
 ## Architecture
 
@@ -161,6 +160,7 @@ These count as failures:
 - a timeout (8 s per attempt);
 - a network error;
 - `401`/`403` (bad key);
+- no key configured at all;
 - `429`;
 - `5xx`;
 - an incomplete response;

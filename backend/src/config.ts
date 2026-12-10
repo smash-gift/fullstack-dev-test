@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  OPENAI_API_KEY: z.string().min(1, "OPENAI_API_KEY is required"),
+  // Optional: without a key the app still runs and answers every request with fallback suggestions.
+  // An empty value (as Docker Compose passes an unset variable) counts as no key.
+  OPENAI_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined),
   OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
   INTERNAL_API_KEY: z.string().min(16, "INTERNAL_API_KEY must be at least 16 characters"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
@@ -9,7 +14,8 @@ const envSchema = z.object({
 });
 
 export type Config = {
-  openAiApiKey: string;
+  /** Undefined when no key is configured. */
+  openAiApiKey: string | undefined;
   openAiModel: string;
   internalApiKey: string;
   port: number;

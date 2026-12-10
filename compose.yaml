@@ -1,14 +1,20 @@
 # One-command local run: docker compose up --build, then open http://localhost:3000
-# Secrets come from ./.env (copy .env.example).
+# Works with no .env at all: without OPENAI_API_KEY every request gets fallback suggestions.
+# Settings come from ./.env when it exists (copy .env.example).
+x-internal-api-key: &internal-api-key
+  # The default is for local runs only: the backend is not published, so only the web container
+  # can reach it. Set your own value in .env for anything else.
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-local-only-internal-api-key}
+
 services:
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env}
+      <<: *internal-api-key
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       HOST: 0.0.0.0
       PORT: "4000"
     # No published ports: reachable only from the web service on the internal network.
@@ -31,8 +37,8 @@ services:
       context: .
       dockerfile: web/Dockerfile
     environment:
+      <<: *internal-api-key
       BACKEND_URL: http://backend:4000
-      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       TRUST_PROXY_HEADERS: "false"
     ports:
       - "3000:3000"

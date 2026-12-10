@@ -27,7 +27,8 @@ export type LlmFailureReason =
   | "server_error"
   | "auth"
   | "bad_request"
-  | "incomplete";
+  | "incomplete"
+  | "not_configured";
 
 /** Only these get a retry: a timeout, a 429 or a 5xx may succeed a moment later. */
 const TRANSIENT_REASONS: ReadonlySet<LlmFailureReason> = new Set([
