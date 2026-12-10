@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage/
+
+# env files (examples are committed)
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.log
+*.pem
+.vercel
+
+# local agent settings
+.claude/settings.local.json
