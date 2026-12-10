@@ -12,9 +12,32 @@ const errorSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 
-/** The first address in `x-forwarded-for`, set by the edge proxy in front of this app. */
+const MAX_BODY_BYTES = 1024;
+
+/**
+ * The client address as seen by the edge proxy in front of this app: the last entry of
+ * `x-forwarded-for`. Proxies that append keep any client-forged entries to the left of it,
+ * and proxies that overwrite leave only this one.
+ */
 function clientIp(request: Request): string | undefined {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;
+  return request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || undefined;
+}
+
+/** Reads the body, giving up as soon as it grows past the limit. */
+async function readBody(request: Request): Promise<string | undefined> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > MAX_BODY_BYTES) return undefined;
+  if (!request.body) return "";
+
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  // Leaving the loop early cancels the stream, so an oversized body is never read in full.
+  for await (const chunk of request.body) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY_BYTES) return undefined;
+    chunks.push(chunk);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
 /**
@@ -23,6 +46,20 @@ function clientIp(request: Request): string | undefined {
  */
 export async function POST(request: Request): Promise<Response> {
   const { backendUrl, internalApiKey, trustProxyHeaders } = loadServerEnv();
+
+  // Requiring JSON forces a CORS preflight for cross-site fetches, which this route does not
+  // answer, so other websites cannot make their visitors' browsers spend our LLM budget.
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return Response.json(errorBody("UNSUPPORTED_MEDIA_TYPE", "Send the request body as JSON."), {
+      status: 415,
+    });
+  }
+  const body = await readBody(request);
+  if (body === undefined) {
+    return Response.json(errorBody("PAYLOAD_TOO_LARGE", "Request body is too large."), {
+      status: 413,
+    });
+  }
 
   const headers = new Headers({ "content-type": "application/json", "x-api-key": internalApiKey });
   // Without a trusted edge proxy the header could be forged by the browser, so it is not sent
@@ -35,7 +72,7 @@ export async function POST(request: Request): Promise<Response> {
     backendResponse = await fetch(`${backendUrl}/v1/suggestions`, {
       method: "POST",
       headers,
-      body: await request.text(),
+      body,
       signal: request.signal,
     });
   } catch (error) {
@@ -46,16 +83,16 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const body: unknown = await backendResponse.json().catch(() => null);
+  const responseBody: unknown = await backendResponse.json().catch(() => null);
   const { status } = backendResponse;
 
   // Re-serialize the parsed data, so unexpected fields from the backend are dropped.
-  const success = successSchema.safeParse(body);
+  const success = successSchema.safeParse(responseBody);
   if (backendResponse.ok && success.success) {
     return Response.json(success.data, { status });
   }
 
-  const clientError = errorSchema.safeParse(body);
+  const clientError = errorSchema.safeParse(responseBody);
   if (status === 429 && clientError.success) {
     const retryAfter = backendResponse.headers.get("retry-after");
     return Response.json(clientError.data, {

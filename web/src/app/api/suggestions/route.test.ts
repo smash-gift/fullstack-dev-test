@@ -70,14 +70,39 @@ describe("POST /api/suggestions (proxy)", () => {
     expect(headers.has("x-forwarded-for")).toBe(false);
   });
 
-  it("forwards the first x-forwarded-for address when TRUST_PROXY_HEADERS=true", async () => {
+  it("forwards the address the edge proxy saw (last x-forwarded-for entry) when trusted", async () => {
     vi.stubEnv("TRUST_PROXY_HEADERS", "true");
     const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
 
-    await POST(clientRequest({}, { "x-forwarded-for": "203.0.113.9, 10.0.0.2" }));
+    // "6.6.6.6" was forged by the client; the edge proxy appended the real address.
+    await POST(clientRequest({}, { "x-forwarded-for": "6.6.6.6, 203.0.113.9" }));
 
     const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
     expect(headers.get("x-forwarded-for")).toBe("203.0.113.9");
+  });
+
+  it("rejects a non-JSON content type with 415 without calling the backend", async () => {
+    const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
+
+    const response = await POST(
+      new Request("http://localhost:3000/api/suggestions", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: JSON.stringify({ occasion: "Birthday", relationship: "Friend" }),
+      }),
+    );
+
+    expect(response.status).toBe(415);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a body over 1 KB with 413 without calling the backend", async () => {
+    const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
+
+    const response = await POST(clientRequest({ occasion: "x".repeat(2000) }));
+
+    expect(response.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("passes a 429 through with Retry-After", async () => {
