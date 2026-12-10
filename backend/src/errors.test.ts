@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { buildApp } from "./app.js";
 import { fakeLlm, textResult, threeSuggestions } from "./test/fake-llm.js";
+import { authHeaders, buildTestApp } from "./test/test-app.js";
 
 function appWithLlm() {
   const fake = fakeLlm(() => textResult({ suggestions: threeSuggestions }));
-  return { app: buildApp({ llm: fake.llm }), calls: fake.calls };
+  return { app: buildTestApp({ llm: fake.llm }), calls: fake.calls };
 }
 
 function post(payload: object) {
   const { app, calls } = appWithLlm();
   return app
-    .inject({ method: "POST", url: "/v1/suggestions", payload })
+    .inject({ method: "POST", url: "/v1/suggestions", headers: authHeaders, payload })
     .then((response) => ({ response, calls }));
 }
 
@@ -78,7 +78,7 @@ describe("error envelope", () => {
     const response = await app.inject({
       method: "POST",
       url: "/v1/suggestions",
-      headers: { "content-type": "application/json" },
+      headers: { ...authHeaders, "content-type": "application/json" },
       payload: '{"occasion": ',
     });
 
@@ -108,7 +108,7 @@ describe("error envelope", () => {
     const response = await app.inject({
       method: "POST",
       url: "/v1/suggestions",
-      headers: { "content-type": "application/xml" },
+      headers: { ...authHeaders, "content-type": "application/xml" },
       payload: "<occasion>Birthday</occasion>",
     });
 
@@ -119,7 +119,7 @@ describe("error envelope", () => {
   it("answers an unknown route with 404", async () => {
     const { app } = appWithLlm();
 
-    const response = await app.inject({ method: "GET", url: "/v1/nope" });
+    const response = await app.inject({ method: "GET", url: "/v1/nope", headers: authHeaders });
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ error: { code: "NOT_FOUND", message: "Route not found." } });
@@ -131,7 +131,7 @@ describe("error envelope", () => {
       throw new Error("database password is hunter2");
     });
 
-    const response = await app.inject({ method: "GET", url: "/boom" });
+    const response = await app.inject({ method: "GET", url: "/boom", headers: authHeaders });
 
     expect(response.statusCode).toBe(500);
     expect(response.json()).toEqual({

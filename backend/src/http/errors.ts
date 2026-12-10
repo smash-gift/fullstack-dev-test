@@ -1,7 +1,11 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 
+import { RateLimitedError } from "./rate-limit.js";
+
 export type ErrorCode =
   | "INVALID_INPUT"
+  | "UNAUTHORIZED"
+  | "RATE_LIMITED"
   | "PAYLOAD_TOO_LARGE"
   | "UNSUPPORTED_MEDIA_TYPE"
   | "NOT_FOUND"
@@ -25,6 +29,12 @@ export function registerErrorHandling(app: FastifyInstance): void {
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof RateLimitedError) {
+      return reply
+        .code(429)
+        .header("retry-after", String(error.retryAfterSeconds))
+        .send(errorBody("RATE_LIMITED", error.message));
+    }
     switch (error.code) {
       case "FST_ERR_CTP_BODY_TOO_LARGE":
         return reply.code(413).send(errorBody("PAYLOAD_TOO_LARGE", "Request body is too large."));

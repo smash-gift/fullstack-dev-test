@@ -6,6 +6,7 @@ const config = loadConfig();
 
 const app = buildApp({
   llm: createOpenAiProvider({ apiKey: config.openAiApiKey, model: config.openAiModel }),
+  apiKey: config.internalApiKey,
   logger: true,
 });
 

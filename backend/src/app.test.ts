@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildApp } from "./app.js";
 import { fakeLlm, textResult, threeSuggestions } from "./test/fake-llm.js";
+import { authHeaders, buildTestApp } from "./test/test-app.js";
 
 describe("GET /health", () => {
   it("responds with status ok", async () => {
-    const app = buildApp({ llm: fakeLlm(() => textResult({})).llm });
+    const app = buildTestApp({ llm: fakeLlm(() => textResult({})).llm });
 
     const response = await app.inject({ method: "GET", url: "/health" });
 
@@ -17,11 +17,12 @@ describe("GET /health", () => {
 describe("POST /v1/suggestions", () => {
   it("returns three LLM suggestions for Birthday + Friend", async () => {
     const { llm, calls } = fakeLlm(() => textResult({ suggestions: threeSuggestions }));
-    const app = buildApp({ llm });
+    const app = buildTestApp({ llm });
 
     const response = await app.inject({
       method: "POST",
       url: "/v1/suggestions",
+      headers: authHeaders,
       payload: { occasion: "Birthday", relationship: "Friend" },
     });
 
@@ -33,11 +34,12 @@ describe("POST /v1/suggestions", () => {
 
   it("trims the inputs before sending them to the model", async () => {
     const { llm, calls } = fakeLlm(() => textResult({ suggestions: threeSuggestions }));
-    const app = buildApp({ llm });
+    const app = buildTestApp({ llm });
 
     await app.inject({
       method: "POST",
       url: "/v1/suggestions",
+      headers: authHeaders,
       payload: { occasion: "  Birthday ", relationship: " Friend  " },
     });
 

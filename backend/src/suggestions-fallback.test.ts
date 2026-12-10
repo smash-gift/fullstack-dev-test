@@ -2,10 +2,10 @@ import { Writable } from "node:stream";
 
 import { describe, expect, it } from "vitest";
 
-import { buildApp } from "./app.js";
 import { LlmProviderError, type LlmFailureReason, type LlmResult } from "./llm/llm-provider.js";
 import { fallbackSuggestions } from "./suggestions/fallback.js";
 import { fakeLlm, textResult, threeSuggestions } from "./test/fake-llm.js";
+import { authHeaders, buildTestApp } from "./test/test-app.js";
 
 const fastPolicy = { attemptTimeoutMs: 50, totalBudgetMs: 500, retryDelayMs: 0 };
 const SECRET_DETAIL = "upstream said: sk-internal-detail";
@@ -37,10 +37,11 @@ function hang(_prompt: unknown, signal?: AbortSignal) {
 async function suggest(respond: Parameters<typeof fakeLlm>[0], occasion = "Birthday") {
   const { llm, calls } = fakeLlm(respond);
   const { logger, lines } = captureLogs();
-  const app = buildApp({ llm, logger, llmCallPolicy: fastPolicy });
+  const app = buildTestApp({ llm, logger, llmCallPolicy: fastPolicy });
   const response = await app.inject({
     method: "POST",
     url: "/v1/suggestions",
+    headers: authHeaders,
     payload: { occasion, relationship: "Friend" },
   });
   return { response, calls, logs: lines.join("") };
@@ -131,7 +132,7 @@ describe("POST /v1/suggestions when the LLM fails", () => {
 
   it("does not retry when the total time budget is spent", async () => {
     const { llm, calls } = fakeLlm(hang);
-    const app = buildApp({
+    const app = buildTestApp({
       llm,
       llmCallPolicy: { attemptTimeoutMs: 50, totalBudgetMs: 50, retryDelayMs: 10 },
     });
@@ -139,6 +140,7 @@ describe("POST /v1/suggestions when the LLM fails", () => {
     const response = await app.inject({
       method: "POST",
       url: "/v1/suggestions",
+      headers: authHeaders,
       payload: { occasion: "Birthday", relationship: "Friend" },
     });
 
