@@ -121,7 +121,10 @@ function sprig(x: number, y: number, color: string, flip = false): ReactNode {
     />
   ));
   return (
-    <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
+    <g
+      key={`${x}-${y}-${flip ? "left" : "right"}`}
+      transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}
+    >
       <path d="M0,0 C20,-4 45,-10 70,-16" stroke={color} strokeWidth="1" />
       {leaves}
     </g>
