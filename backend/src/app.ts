@@ -10,6 +10,12 @@ import {
 import type { LlmProvider } from "./llm/llm-provider.js";
 import { suggestionsRoutes } from "./suggestions/routes.js";
 import {
+  type CachePolicy,
+  type Clock,
+  DEFAULT_CACHE_POLICY,
+  SuggestionCache,
+} from "./suggestions/suggestion-cache.js";
+import {
   createSuggestionService,
   DEFAULT_LLM_CALL_POLICY,
   type LlmCallPolicy,
@@ -22,6 +28,9 @@ export type AppOptions = {
   logger?: FastifyServerOptions["logger"];
   llmCallPolicy?: LlmCallPolicy;
   rateLimitPolicy?: RateLimitPolicy;
+  cachePolicy?: CachePolicy;
+  /** Time source for the cache, so tests can move time forward. */
+  clock?: Clock;
 };
 
 /** Builds the HTTP app with its dependencies injected, so tests can pass fakes. */
@@ -31,11 +40,18 @@ export function buildApp({
   logger = false,
   llmCallPolicy = DEFAULT_LLM_CALL_POLICY,
   rateLimitPolicy = DEFAULT_RATE_LIMIT_POLICY,
+  cachePolicy = DEFAULT_CACHE_POLICY,
+  clock = Date.now,
 }: AppOptions): FastifyInstance {
   const app = Fastify({ logger, bodyLimit: 1024 });
   registerErrorHandling(app);
   registerApiKeyAuth(app, apiKey);
-  const service = createSuggestionService({ llm, logger: app.log, policy: llmCallPolicy });
+  const service = createSuggestionService({
+    llm,
+    logger: app.log,
+    policy: llmCallPolicy,
+    cache: new SuggestionCache(cachePolicy, clock),
+  });
 
   // Routes are registered after the rate limiter so its onRoute hook sees them.
   app.register(async (instance) => {

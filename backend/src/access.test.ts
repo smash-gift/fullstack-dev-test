@@ -76,7 +76,8 @@ describe("rate limit", () => {
         message: "Too many requests. Please try again in 60 seconds.",
       },
     });
-    expect(calls).toHaveLength(2);
+    // The second request is served from the cache; the third never reaches the service.
+    expect(calls).toHaveLength(1);
   });
 
   it("counts each forwarded client IP separately when the request carries the secret", async () => {

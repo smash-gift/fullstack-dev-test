@@ -8,6 +8,7 @@ import {
   type SuggestionsRequest,
   type SuggestionsResponse,
 } from "./schemas.js";
+import { SuggestionCache } from "./suggestion-cache.js";
 
 export type SuggestionService = {
   suggest(request: SuggestionsRequest): Promise<SuggestionsResponse>;
@@ -43,16 +44,19 @@ type SuggestionServiceOptions = {
   llm: LlmProvider;
   logger: ServiceLogger;
   policy?: LlmCallPolicy;
+  cache?: SuggestionCache;
 };
 
 /**
  * Asks the LLM for suggestions and never fails: any LLM problem (timeout, provider error,
  * refusal, invalid output) is logged and answered with curated fallback suggestions.
+ * LLM answers are cached; fallback answers never are, so the LLM is asked again next time.
  */
 export function createSuggestionService({
   llm,
   logger,
   policy = DEFAULT_LLM_CALL_POLICY,
+  cache = new SuggestionCache(),
 }: SuggestionServiceOptions): SuggestionService {
   async function attempt(prompt: Prompt, timeoutMs: number): Promise<string[]> {
     const controller = new AbortController();
@@ -93,8 +97,13 @@ export function createSuggestionService({
 
   return {
     async suggest(request) {
+      const { occasion, relationship } = request;
+      const cached = cache.get(occasion, relationship);
+      if (cached) return { suggestions: cached, source: "llm" };
+
       try {
         const suggestions = await generateWithRetry(buildSuggestionsPrompt(request));
+        cache.set(occasion, relationship, suggestions);
         return { suggestions, source: "llm" };
       } catch (error) {
         logger.warn({ err: error, reason: failureReason(error) }, "LLM failed; serving fallback");
