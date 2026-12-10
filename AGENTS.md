@@ -1,6 +1,6 @@
 # AGENTS.md
 
-AI-powered gift card message suggester: a Fastify backend that asks an LLM for three short gift card messages, and a Next.js web app that consumes it. The spec is GitHub issue #1 on the fork. Architecture decisions and trade-offs live in `README.md`; this file holds operating rules only.
+AI-powered gift card message suggester: a Fastify backend that asks an LLM for three short gift card messages, and a Next.js web app that consumes it. The spec is GitHub issue #1 on the fork. Product decisions live in `README.md`, technical decisions and trade-offs in `docs/technical.md`; this file holds operating rules only.
 
 ## Layout
 
