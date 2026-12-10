@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "file=$(jq -r '.tool_input.file_path // empty'); [ -n \"$file\" ] || exit 0; npx oxlint --fix --no-error-on-unmatched-pattern \"$file\" >/dev/null 2>&1; npx oxfmt --no-error-on-unmatched-pattern \"$file\" >/dev/null 2>&1; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}
