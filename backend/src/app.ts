@@ -8,17 +8,13 @@ import {
   type RateLimitPolicy,
 } from "./http/rate-limit.js";
 import type { LlmProvider } from "./llm/llm-provider.js";
+import { InMemoryMessageBank, type MessageBank } from "./suggestions/message-bank.js";
 import { suggestionsRoutes } from "./suggestions/routes.js";
-import {
-  type CachePolicy,
-  type Clock,
-  DEFAULT_CACHE_POLICY,
-  SuggestionCache,
-} from "./suggestions/suggestion-cache.js";
 import {
   createSuggestionService,
   DEFAULT_LLM_CALL_POLICY,
   type LlmCallPolicy,
+  type Random,
 } from "./suggestions/suggestion-service.js";
 
 export type AppOptions = {
@@ -28,9 +24,10 @@ export type AppOptions = {
   logger?: FastifyServerOptions["logger"];
   llmCallPolicy?: LlmCallPolicy;
   rateLimitPolicy?: RateLimitPolicy;
-  cachePolicy?: CachePolicy;
-  /** Time source for the cache, so tests can move time forward. */
-  clock?: Clock;
+  /** Where LLM messages for preset pairs are kept and shared. */
+  messageBank?: MessageBank;
+  /** Random source for picking messages and prompt angles, so tests can be deterministic. */
+  random?: Random;
 };
 
 /** Builds the HTTP app with its dependencies injected, so tests can pass fakes. */
@@ -40,17 +37,19 @@ export function buildApp({
   logger = false,
   llmCallPolicy = DEFAULT_LLM_CALL_POLICY,
   rateLimitPolicy = DEFAULT_RATE_LIMIT_POLICY,
-  cachePolicy = DEFAULT_CACHE_POLICY,
-  clock = Date.now,
+  messageBank = new InMemoryMessageBank(),
+  random = Math.random,
 }: AppOptions): FastifyInstance {
-  const app = Fastify({ logger, bodyLimit: 1024 });
+  // 4 KB fits the occasion, the relationship and up to 100 seen message ids.
+  const app = Fastify({ logger, bodyLimit: 4096 });
   registerErrorHandling(app);
   registerApiKeyAuth(app, apiKey);
   const service = createSuggestionService({
     llm,
     logger: app.log,
     policy: llmCallPolicy,
-    cache: new SuggestionCache(cachePolicy, clock),
+    bank: messageBank,
+    random,
   });
 
   // Routes are registered after the rate limiter so its onRoute hook sees them.

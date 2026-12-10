@@ -88,11 +88,11 @@ describe("error envelope", () => {
     });
   });
 
-  it("answers a body over 1 KB with 413", async () => {
+  it("answers a body over 4 KB with 413", async () => {
     const { response, calls } = await post({
       occasion: "Birthday",
       relationship: "Friend",
-      pad: "x".repeat(1100),
+      pad: "x".repeat(4200),
     });
 
     expect(response.statusCode).toBe(413);

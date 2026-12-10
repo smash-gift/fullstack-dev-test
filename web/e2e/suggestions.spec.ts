@@ -14,7 +14,8 @@ test("suggests three messages for Birthday + Friend and writes the chosen one on
   baseURL,
 }) => {
   const urls = recordRequests(page);
-  const [first, second, third] = mockSuggestions("Birthday", "Friend");
+  // The order varies: the second project gets the same messages from the shared bank.
+  const messages = mockSuggestions("Birthday", "Friend");
 
   await page.goto("/");
   await page.getByRole("button", { name: "Birthday" }).click();
@@ -22,16 +23,19 @@ test("suggests three messages for Birthday + Friend and writes the chosen one on
   await page.getByRole("button", { name: "Suggest messages for my card" }).click();
 
   await Promise.all(
-    [first, second, third].map((message) =>
-      expect(page.getByRole("radio", { name: message })).toBeVisible(),
-    ),
+    messages.map((message) => expect(page.getByRole("radio", { name: message })).toBeVisible()),
   );
-  await expect(page.getByRole("radio", { name: first })).toBeChecked();
+  await expect(page.getByRole("radio").first()).toBeChecked();
   await expect(page.getByText("Our AI writer is unavailable")).toBeHidden();
 
-  await page.getByRole("radio", { name: second }).check();
+  // Choose a message that is not the one already chosen.
+  const checked = await Promise.all(
+    messages.map((message) => page.getByRole("radio", { name: message }).isChecked()),
+  );
+  const chosen = messages[checked.indexOf(false)];
+  await page.getByRole("radio", { name: chosen }).check();
   // Shown twice: in the list of choices and written on the card.
-  await expect(page.getByText(second, { exact: true })).toHaveCount(2);
+  await expect(page.getByText(chosen, { exact: true })).toHaveCount(2);
 
   // The browser never calls the backend or the model directly.
   expect(urls.every((url) => url.startsWith(baseURL!))).toBe(true);

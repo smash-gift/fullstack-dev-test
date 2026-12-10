@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { LlmProviderError, type LlmFailureReason, type LlmResult } from "./llm/llm-provider.js";
 import { createUnconfiguredProvider } from "./llm/unconfigured-provider.js";
 import { fallbackSuggestions } from "./suggestions/fallback.js";
-import { fakeLlm, textResult, threeSuggestions } from "./test/fake-llm.js";
+import { fakeLlm, textResult, textsOf, threeSuggestions } from "./test/fake-llm.js";
 import { authHeaders, buildTestApp } from "./test/test-app.js";
 
 const fastPolicy = { attemptTimeoutMs: 50, totalBudgetMs: 500, retryDelayMs: 0 };
@@ -130,7 +130,8 @@ describe("POST /v1/suggestions when the LLM fails", () => {
     });
 
     expect(calls).toHaveLength(2);
-    expect(response.json()).toEqual({ suggestions: threeSuggestions, source: "llm" });
+    expect(response.json()).toMatchObject({ source: "llm" });
+    expect(textsOf(response.json())).toEqual(threeSuggestions);
   });
 
   it("retries at most once", async () => {

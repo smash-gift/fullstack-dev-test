@@ -23,3 +23,13 @@ export const threeSuggestions = [
 export function textResult(value: unknown): LlmResult {
   return { kind: "text", text: JSON.stringify(value) };
 }
+
+/** The texts of a suggestions response, in the order they were served. */
+export function textsOf(body: { suggestions: { text: string }[] }): string[] {
+  return body.suggestions.map((suggestion) => suggestion.text);
+}
+
+/** The ids of a suggestions response. */
+export function idsOf(body: { suggestions: { id: string }[] }): string[] {
+  return body.suggestions.map((suggestion) => suggestion.id);
+}

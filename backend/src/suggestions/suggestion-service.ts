@@ -1,22 +1,35 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { LlmProviderError, type LlmProvider, type Prompt } from "../llm/llm-provider.js";
+import { dropRepeats } from "./dedupe.js";
 import { fallbackSuggestions } from "./fallback.js";
-import { buildSuggestionsPrompt } from "./prompt.js";
+import {
+  InMemoryMessageBank,
+  newMessageId,
+  type Message,
+  type MessageBank,
+} from "./message-bank.js";
+import { presetPair, type PresetPair } from "./presets.js";
+import { ANGLES, buildSuggestionsPrompt } from "./prompt.js";
 import {
   llmSuggestionsSchema,
   type SuggestionsRequest,
   type SuggestionsResponse,
 } from "./schemas.js";
-import { SuggestionCache } from "./suggestion-cache.js";
 
 export type SuggestionService = {
   suggest(request: SuggestionsRequest): Promise<SuggestionsResponse>;
 };
 
 export type ServiceLogger = {
+  info(details: object, message: string): void;
   warn(details: object, message: string): void;
 };
+
+/** Returns a number in [0, 1), like Math.random. Injected so tests can pick deterministically. */
+export type Random = () => number;
+
+const SUGGESTION_COUNT = 3;
 
 export type LlmCallPolicy = {
   /** Time allowed for one model call. */
@@ -44,20 +57,41 @@ type SuggestionServiceOptions = {
   llm: LlmProvider;
   logger: ServiceLogger;
   policy?: LlmCallPolicy;
-  cache?: SuggestionCache;
+  bank?: MessageBank;
+  random?: Random;
 };
 
 /**
- * Asks the LLM for suggestions and never fails: any LLM problem (timeout, provider error,
- * refusal, invalid output) is logged and answered with curated fallback suggestions.
- * LLM answers are cached; fallback answers never are, so the LLM is asked again next time.
+ * Suggests three messages the person has not seen yet, and never fails.
+ *
+ * - Preset pairs are served from the shared message bank while it has three unseen messages,
+ *   without calling the LLM. Otherwise the LLM writes new ones, which are checked for repeats
+ *   against the bank and added to it.
+ * - Free text always goes to the LLM, and its messages are never stored.
+ * - Any LLM problem (timeout, provider error, refusal, invalid output) is logged and answered
+ *   with curated fallback messages, which are never stored either.
  */
 export function createSuggestionService({
   llm,
   logger,
   policy = DEFAULT_LLM_CALL_POLICY,
-  cache = new SuggestionCache(),
+  bank = new InMemoryMessageBank(),
+  random = Math.random,
 }: SuggestionServiceOptions): SuggestionService {
+  /** Up to `count` messages, in random order. */
+  function pick(messages: Message[], count: number): Message[] {
+    const pool = [...messages];
+    const picked: Message[] = [];
+    while (picked.length < count && pool.length > 0) {
+      picked.push(...pool.splice(Math.floor(random() * pool.length), 1));
+    }
+    return picked;
+  }
+
+  function drawAngle() {
+    return ANGLES[Math.floor(random() * ANGLES.length)] ?? ANGLES[0];
+  }
+
   async function attempt(prompt: Prompt, timeoutMs: number): Promise<string[]> {
     const controller = new AbortController();
     let timer: NodeJS.Timeout | undefined;
@@ -95,22 +129,63 @@ export function createSuggestionService({
     }
   }
 
-  return {
-    async suggest(request) {
-      const { occasion, relationship } = request;
-      const cached = cache.get(occasion, relationship);
-      if (cached) return { suggestions: cached, source: "llm" };
+  async function suggestForPreset(
+    pair: PresetPair,
+    seen: ReadonlySet<string>,
+  ): Promise<SuggestionsResponse> {
+    const banked = await bank.list(pair.key);
+    const unseen = banked.filter((message) => !seen.has(message.id));
+    if (unseen.length >= SUGGESTION_COUNT) {
+      return { suggestions: pick(unseen, SUGGESTION_COUNT), source: "bank" };
+    }
 
+    const written = await generateWithRetry(buildSuggestionsPrompt(pair, drawAngle()));
+    const fresh = dropRepeats(
+      written,
+      banked.map((message) => message.text),
+    ).map((text) => ({ id: newMessageId(), text }));
+    await bank.add(pair.key, fresh);
+
+    // Repeats were dropped: fill up with unseen messages first, then with seen ones.
+    const fill = [...pick(unseen, SUGGESTION_COUNT), ...pick(banked, SUGGESTION_COUNT)];
+    const suggestions = uniqueById([...fresh, ...fill]).slice(0, SUGGESTION_COUNT);
+    return { suggestions, source: fresh.length > 0 ? "llm" : "bank" };
+  }
+
+  /** Free text is never stored: each request gets its own messages from the LLM. */
+  async function suggestForFreeText(request: {
+    occasion: string;
+    relationship: string;
+  }): Promise<SuggestionsResponse> {
+    const written = await generateWithRetry(buildSuggestionsPrompt(request, drawAngle()));
+    return {
+      suggestions: written.map((text) => ({ id: newMessageId(), text })),
+      source: "llm",
+    };
+  }
+
+  return {
+    async suggest({ occasion, relationship, seen }) {
+      const pair = presetPair(occasion, relationship);
       try {
-        const suggestions = await generateWithRetry(buildSuggestionsPrompt(request));
-        cache.set(occasion, relationship, suggestions);
-        return { suggestions, source: "llm" };
+        const response = pair
+          ? await suggestForPreset(pair, new Set(seen))
+          : await suggestForFreeText({ occasion, relationship });
+        logger.info(
+          { source: response.source, pair: pair?.key ?? "free text" },
+          "Suggestions served",
+        );
+        return response;
       } catch (error) {
         logger.warn({ err: error, reason: failureReason(error) }, "LLM failed; serving fallback");
-        return { suggestions: fallbackSuggestions(request.occasion), source: "fallback" };
+        return { suggestions: fallbackSuggestions(occasion, seen), source: "fallback" };
       }
     },
   };
+}
+
+function uniqueById(messages: Message[]): Message[] {
+  return [...new Map(messages.map((message) => [message.id, message])).values()];
 }
 
 function isTransient(error: unknown): boolean {

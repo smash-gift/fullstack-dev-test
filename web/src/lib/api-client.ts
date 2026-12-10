@@ -15,8 +15,8 @@ export class ApiError extends Error {
 }
 
 const suggestionsResponseSchema = z.object({
-  suggestions: z.array(z.string()),
-  source: z.enum(["llm", "fallback"]),
+  suggestions: z.array(z.object({ id: z.string(), text: z.string() })),
+  source: z.enum(["bank", "llm", "fallback"]),
 });
 
 const apiErrorBodySchema = z.object({

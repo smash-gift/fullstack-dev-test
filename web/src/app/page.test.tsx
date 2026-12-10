@@ -5,11 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Home from "./page";
 
-const suggestions = [
+const texts = [
   "Happy birthday! Wishing you a year full of laughter and good friends.",
   "Another year older, still the best company. Have a fantastic birthday!",
   "Cheers to you on your birthday. May this year bring everything you hope for.",
 ];
+const suggestions = texts.map((text, index) => ({ id: `id${index + 1}`, text }));
 
 function renderPage() {
   const queryClient = new QueryClient();
@@ -47,6 +48,13 @@ function stubSuggestions(source: "llm" | "fallback" = "llm") {
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ suggestions, source }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+/** The JSON body of the n-th request the page sent. */
+function sentBody(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, call: number): unknown {
+  const body = fetchMock.mock.calls[call]?.[1]?.body;
+  if (typeof body !== "string") throw new Error("Expected a JSON string body");
+  return JSON.parse(body);
 }
 
 function cardPreview() {
@@ -119,12 +127,12 @@ describe("Home page", () => {
 
     const choices = await screen.findByRole("group", { name: "Choose one" });
     expect(within(choices).getAllByRole("radio")).toHaveLength(4);
-    expect(within(choices).getByRole("radio", { name: suggestions[0] })).toBeChecked();
+    expect(within(choices).getByRole("radio", { name: texts[0] })).toBeChecked();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/suggestions",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ occasion: "Birthday", relationship: "Friend" }),
+        body: JSON.stringify({ occasion: "Birthday", relationship: "Friend", seen: [] }),
       }),
     );
   });
@@ -136,13 +144,13 @@ describe("Home page", () => {
 
     await submitBirthdayFriend(user);
     const choices = await screen.findByRole("group", { name: "Choose one" });
-    expect(within(cardPreview()).getAllByText(suggestions[0]).length).toBeGreaterThan(0);
+    expect(within(cardPreview()).getAllByText(texts[0]).length).toBeGreaterThan(0);
 
-    await user.click(within(choices).getByRole("radio", { name: suggestions[2] }));
+    await user.click(within(choices).getByRole("radio", { name: texts[2] }));
 
     const card = cardPreview();
     expect(within(card).getByText("Dear friend,")).toBeInTheDocument();
-    expect(within(card).getAllByText(suggestions[2]).length).toBeGreaterThan(1);
+    expect(within(card).getAllByText(texts[2]).length).toBeGreaterThan(1);
     expect(
       within(card).getByRole("button", { name: "Show the front of the card" }),
     ).toBeInTheDocument();
@@ -206,7 +214,7 @@ describe("Home page", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/suggestions",
       expect.objectContaining({
-        body: JSON.stringify({ occasion: "Retirement", relationship: "Mentor" }),
+        body: JSON.stringify({ occasion: "Retirement", relationship: "Mentor", seen: [] }),
       }),
     );
   });
@@ -299,6 +307,50 @@ describe("Home page", () => {
     await screen.findByRole("group", { name: "Choose one" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows different messages on request, telling the backend which ones were seen", async () => {
+    const others = ["Fresh one.", "Fresh two.", "Fresh three."].map((text, index) => ({
+      id: `new${index + 1}`,
+      text,
+    }));
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ suggestions, source: "bank" }))
+      .mockResolvedValueOnce(jsonResponse({ suggestions: others, source: "llm" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+    await user.click(await screen.findByRole("button", { name: "Show me different ones" }));
+
+    const choices = await screen.findByRole("group", { name: "Choose one" });
+    expect(await within(choices).findByRole("radio", { name: "Fresh one." })).toBeChecked();
+    expect(within(choices).queryByRole("radio", { name: texts[0] })).not.toBeInTheDocument();
+    expect(sentBody(fetchMock, 1)).toEqual({
+      occasion: "Birthday",
+      relationship: "Friend",
+      seen: ["id1", "id2", "id3"],
+    });
+  });
+
+  it("starts over with no seen messages when the pair changes", async () => {
+    const fetchMock = stubSuggestions();
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+    await screen.findByRole("group", { name: "Choose one" });
+    await user.click(screen.getByRole("button", { name: "Colleague" }));
+    await user.click(screen.getByRole("button", { name: SUBMIT }));
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(sentBody(fetchMock, 1)).toEqual({
+      occasion: "Birthday",
+      relationship: "Colleague",
+      seen: [],
+    });
   });
 
   it("limits typed values to 40 characters", async () => {

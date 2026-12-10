@@ -1,3 +1,5 @@
+import type { Message } from "./message-bank.js";
+
 /**
  * Curated messages served when the LLM cannot answer. They never mention the relationship,
  * so they read well whatever the person typed.
@@ -41,7 +43,23 @@ const GENERIC_FALLBACK = [
   "Sending warm wishes and a big smile your way.",
 ] as const;
 
-export function fallbackSuggestions(occasion: string): string[] {
-  const key = occasion.trim().toLowerCase();
-  return [...(FALLBACK_BY_OCCASION[key] ?? GENERIC_FALLBACK)];
+function withIds(group: string, texts: readonly string[]): Message[] {
+  return texts.map((text, index) => ({ id: `fb-${group}-${index + 1}`, text }));
+}
+
+/**
+ * Curated messages for an occasion: its own first, then the generic ones. Each has a fixed id,
+ * so "different ones" works here too: messages in `seen` come last.
+ * They are never stored in the message bank.
+ */
+export function fallbackSuggestions(occasion: string, seen: readonly string[] = []): Message[] {
+  const key = occasion.trim().replace(/\s+/g, " ").toLowerCase();
+  const own = FALLBACK_BY_OCCASION[key];
+  const pool = [
+    ...(own ? withIds(key.replaceAll(" ", "-"), own) : []),
+    ...withIds("generic", GENERIC_FALLBACK),
+  ];
+  const unseen = pool.filter((message) => !seen.includes(message.id));
+  const alreadySeen = pool.filter((message) => seen.includes(message.id));
+  return [...unseen, ...alreadySeen].slice(0, 3);
 }

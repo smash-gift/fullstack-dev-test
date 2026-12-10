@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { InfoIcon } from "lucide-react";
+import { InfoIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ChoiceField } from "@/components/choice-field";
@@ -25,7 +25,7 @@ export function CardStudio() {
   const [choice, setChoice] = useState<{ for: unknown; index: number }>({ for: null, index: 0 });
   const [customMessage, setCustomMessage] = useState("");
   const customInput = useRef<HTMLTextAreaElement>(null);
-  const { query, submit } = useSuggestions();
+  const { query, submit, showDifferent } = useSuggestions();
 
   const theme = themeForOccasion(occasion);
   const suggestions = query.data?.suggestions ?? [];
@@ -125,7 +125,7 @@ export function CardStudio() {
             )}
             {suggestions.map((suggestion, index) => (
               <label
-                key={suggestion}
+                key={suggestion.id}
                 className={cn(
                   "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-[13px] leading-snug transition-colors",
                   selected === index
@@ -140,7 +140,7 @@ export function CardStudio() {
                   checked={selected === index}
                   onChange={() => choose(index)}
                 />
-                <span>{suggestion}</span>
+                <span>{suggestion.text}</span>
               </label>
             ))}
             <label
@@ -175,6 +175,16 @@ export function CardStudio() {
                 }}
               />
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mt-1 self-start rounded-full"
+              onClick={showDifferent}
+            >
+              <RefreshCwIcon aria-hidden />
+              Show me different ones
+            </Button>
           </fieldset>
         )}
         <GreetingCard
@@ -182,7 +192,9 @@ export function CardStudio() {
           style={style}
           relationship={relationship}
           message={
-            selected === CUSTOM ? customMessage.trim() || null : (suggestions[selected] ?? null)
+            selected === CUSTOM
+              ? customMessage.trim() || null
+              : (suggestions[selected]?.text ?? null)
           }
           isWriting={query.isFetching}
           flipped={flipped}

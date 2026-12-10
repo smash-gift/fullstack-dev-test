@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "./route";
 
-const suggestions = ["One.", "Two.", "Three."];
+const suggestions = ["One.", "Two.", "Three."].map((text, index) => ({ id: `id${index}`, text }));
 const SECRET = "shared-secret-0123456789";
 
 function clientRequest(body: unknown, headers: Record<string, string> = {}) {
@@ -96,10 +96,22 @@ describe("POST /api/suggestions (proxy)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("rejects a body over 1 KB with 413 without calling the backend", async () => {
+  it("forwards a body with the most seen ids the backend accepts", async () => {
+    const fetchMock = backendReplies(Response.json({ suggestions, source: "bank" }));
+    const seen = Array.from({ length: 100 }, () => "Ab3dEf7hJ9");
+
+    const response = await POST(
+      clientRequest({ occasion: "Birthday", relationship: "Friend", seen }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a body over 4 KB with 413 without calling the backend", async () => {
     const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
 
-    const response = await POST(clientRequest({ occasion: "x".repeat(2000) }));
+    const response = await POST(clientRequest({ occasion: "x".repeat(5000) }));
 
     expect(response.status).toBe(413);
     expect(fetchMock).not.toHaveBeenCalled();

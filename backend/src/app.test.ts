@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fakeLlm, textResult, threeSuggestions } from "./test/fake-llm.js";
+import { fakeLlm, idsOf, textResult, textsOf, threeSuggestions } from "./test/fake-llm.js";
 import { authHeaders, buildTestApp } from "./test/test-app.js";
 
 describe("GET /health", () => {
@@ -27,7 +27,10 @@ describe("POST /v1/suggestions", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ suggestions: threeSuggestions, source: "llm" });
+    expect(response.json()).toMatchObject({ source: "llm" });
+    expect(textsOf(response.json())).toEqual(threeSuggestions);
+    // Opaque ids, so the client can ask for messages it has not seen.
+    for (const id of idsOf(response.json())) expect(id).toMatch(/^[A-Za-z0-9]{10}$/);
     expect(calls).toHaveLength(1);
     expect(JSON.parse(calls[0]!.input)).toEqual({ occasion: "Birthday", relationship: "Friend" });
   });

@@ -4,15 +4,16 @@ import { errorBody, GENERIC_ERROR_MESSAGE } from "@/lib/api-errors";
 import { loadServerEnv } from "@/lib/server-env";
 
 const successSchema = z.object({
-  suggestions: z.array(z.string()),
-  source: z.enum(["llm", "fallback"]),
+  suggestions: z.array(z.object({ id: z.string(), text: z.string() })),
+  source: z.enum(["bank", "llm", "fallback"]),
 });
 
 const errorSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 
-const MAX_BODY_BYTES = 1024;
+// Fits the occasion, the relationship and up to 100 seen message ids.
+const MAX_BODY_BYTES = 4096;
 
 /**
  * The client address as seen by the edge proxy in front of this app: the last entry of
