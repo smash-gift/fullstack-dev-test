@@ -1,26 +1,29 @@
-import { CardStudio } from "@/components/card-studio";
+import { CardDesigner } from "@/components/card-designer/card-designer";
 
 export default function Home() {
   return (
-    <main className="flex w-full flex-1 flex-col bg-[linear-gradient(135deg,var(--background)_0%,#f3f1ff_55%,#ece9ff_100%)]">
-      <header className="relative overflow-hidden bg-[linear-gradient(135deg,var(--brand-ink)_0%,var(--primary)_100%)] text-white">
-        <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[#a12568]/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 size-72 rounded-full bg-[#60ccf5]/25 blur-3xl" />
-        <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-12 sm:py-16">
-          <span className="w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-            Card studio
+    <main className="flex w-full flex-1 flex-col bg-background text-foreground">
+      <header className="border-b border-border">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4">
+          <span className="font-editorial text-lg tracking-tight">
+            Card <span className="italic">studio</span>
           </span>
-          <h1 className="max-w-2xl font-heading text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-            Make every card say something special
-          </h1>
-          <p className="max-w-xl text-base text-white/80">
-            The design follows the occasion. Ask for suggestions, pick the one you like, and turn
-            the card over to see it written inside.
-          </p>
+          <span className="text-xs text-muted-foreground">Gift card messages</span>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-14">
-        <CardStudio />
+      <div className="mx-auto w-full max-w-6xl px-5">
+        <section className="grid gap-4 py-12 sm:py-16 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:gap-14">
+          <h1 className="font-editorial text-[2.6rem] leading-[1.02] font-normal tracking-tight text-balance sm:text-6xl">
+            The right words, <span className="italic">on the right card.</span>
+          </h1>
+          <p className="max-w-md text-[0.95rem] leading-relaxed text-muted-foreground">
+            Choose the occasion and who it is for. We suggest three short messages; keep one, ask
+            for others, or write your own. The card is designed for the occasion.
+          </p>
+        </section>
+        <div className="border-t border-border pt-10 pb-16 sm:pt-12">
+          <CardDesigner />
+        </div>
       </div>
     </main>
   );

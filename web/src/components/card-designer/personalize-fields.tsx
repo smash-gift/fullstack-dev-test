@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { ChevronDownIcon, LockIcon } from "lucide-react";
 import { useState } from "react";
 
+import { StepNumber } from "@/components/choice-field";
 import { Input } from "@/components/ui/input";
 import {
   CARD_FONTS,
@@ -13,7 +14,7 @@ import {
 } from "@/lib/card-fonts";
 
 const MAX_NAME_LENGTH = 30;
-const FIELD = "h-10 rounded-full bg-white px-4";
+const FIELD = "h-10 rounded-md bg-white px-4";
 
 type PersonalizeFieldsProps = {
   value: Personalization;
@@ -38,6 +39,7 @@ export function PersonalizeFields({ value, onChange }: PersonalizeFieldsProps) {
           className="flex items-center gap-1.5 rounded-md font-heading text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() => setIsOpen((open) => !open)}
         >
+          <StepNumber value={3} />
           Personalize <span className="font-normal text-muted-foreground">(optional)</span>
           <ChevronDownIcon
             aria-hidden

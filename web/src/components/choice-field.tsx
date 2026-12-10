@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 const PILL =
-  "rounded-full px-3.5 aria-[pressed=false]:hover:border-primary aria-[pressed=false]:hover:bg-accent aria-[pressed=false]:hover:text-primary";
+  "rounded-md px-3.5 aria-[pressed=false]:hover:border-primary aria-[pressed=false]:hover:bg-accent aria-[pressed=false]:hover:text-primary";
 
 type ChoiceFieldProps = {
   id: string;
@@ -18,6 +18,8 @@ type ChoiceFieldProps = {
   onChange: (value: string) => void;
   /** Shown under the "Other" text field, for example a privacy note. */
   otherHint?: string;
+  /** Step number shown before the label. */
+  step?: number;
 };
 
 /** Pills for common values plus "Other", which reveals a text field for anything else. */
@@ -29,6 +31,7 @@ export function ChoiceField({
   value,
   onChange,
   otherHint,
+  step,
 }: ChoiceFieldProps) {
   const [isOther, setIsOther] = useState(false);
   const otherInput = useRef<HTMLInputElement>(null);
@@ -50,7 +53,10 @@ export function ChoiceField({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-heading text-sm font-medium">{label}</legend>
+      <legend className="mb-2 font-heading text-sm font-medium">
+        {step !== undefined && <StepNumber value={step} />}
+        {label}
+      </legend>
       <div className="flex flex-wrap gap-2">
         {presets.map((preset) => {
           const selected = !isOther && value === preset;
@@ -90,7 +96,7 @@ export function ChoiceField({
           autoComplete="off"
           maxLength={40}
           ref={otherInput}
-          className="h-10 animate-in rounded-full bg-white px-4 duration-200 fade-in slide-in-from-top-1"
+          className="h-10 animate-in rounded-md bg-white px-4 duration-200 fade-in slide-in-from-top-1"
           onChange={(event) => onChange(event.target.value)}
         />
       )}
@@ -99,10 +105,25 @@ export function ChoiceField({
           id={`${id}-other-hint`}
           className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground"
         >
-          <SparklesIcon aria-hidden className="mt-px size-3.5 shrink-0 text-primary" />
+          <SparklesIcon
+            aria-hidden
+            className="mt-px size-3.5 shrink-0 text-[var(--brand-purple)]"
+          />
           {otherHint}
         </p>
       )}
     </fieldset>
+  );
+}
+
+/** A step's number in the editorial serif, before a field's label. */
+export function StepNumber({ value }: { value: number }) {
+  return (
+    <span
+      aria-hidden
+      className="mr-2 font-editorial text-base font-normal text-muted-foreground italic"
+    >
+      {value}.
+    </span>
   );
 }

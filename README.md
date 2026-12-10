@@ -99,7 +99,7 @@ backend/src
 web/src
 ├── app/page.tsx                # the page
 ├── app/api/suggestions/        # Route Handler: proxy to the backend
-├── components/                 # UI: card studio (pills + Other, message picker, 3D greeting card), errors
+├── components/                 # UI: card designer (pills + Other, personalize, message picker, flip card), errors
 ├── hooks/use-suggestions.ts    # state: TanStack Query
 └── lib/                        # API client, contract types, env validation
 ```
@@ -274,7 +274,8 @@ I chose a Route Handler over a Server Action because the contract is a plain HTT
 - **Fastify instead of NestJS.** One endpoint does not justify NestJS. A layered Fastify app (route → service → `LlmProvider` interface) with injected dependencies gives the same testability with far less code.
 - **TanStack Query instead of a global store.** The only server state is "suggestions for the last submitted input". A query keyed by that input (including the seen ids) provides loading and error states, cancellation of stale requests and a client cache. The form fields are local state; there is no shared global state, so no Zustand or Redux. The client never retries, because the backend already retries and falls back.
 - **Presets plus "Other".** Pills make the common cases one click away, and an "Other" pill reveals a text field for everything else. The backend validates the input strictly in both cases.
-- **A card studio instead of a plain list.** The suggestions are a means to an end: a message on a card. The page shows a greeting card that turns over in 3D, with a front designed for the occasion (modern or classic style) and the chosen message handwritten on the back. A fourth option lets the person write their own message (up to 200 characters). It turns to the front when the occasion, relationship or style changes, and to the back when a message is chosen. The flip respects reduced motion and has a keyboard-accessible button. The look follows the company's public palette and type (purple ink and primary, Rubik and Inter), without its logo or artwork. I validated this as a throwaway local prototype before making it the main page.
+- **A card designer instead of a plain list.** The suggestions are a means to an end: a message on a card. Each occasion has its own card design (palette, headline font, tagline and SVG ornaments drawn for the app); a typed occasion picks one by keyword ("Xmas dinner" gets Christmas) or gets a neutral design with the person's own words as the headline. The card turns over in 3D: the design on the front, the salutation, message and signature on the back, which shrink together to fit long messages. A fourth option lets the person write their own message (up to 200 characters). An optional Personalize section adds the recipient's and sender's names, a sign-off and a font for the writing; none of it leaves the browser, so the messages stay reusable for everyone. The flip respects reduced motion and has a keyboard-accessible button. The look is stationery rather than app: the company's ink on warm paper, an editorial serif (Fraunces) for headings, its purple kept for small accents, without its logo or artwork.
+- **Suggestions belong to their pair.** Picking another occasion or relationship hides the suggestions, so a Christmas message never lands on a birthday card; each pair keeps its own, and coming back to one shows its messages again from the client cache, without a request.
 - **Node 24.** Node 20, the version named in the challenge, reached end of life in April 2026. `engines` still accepts `>=20.9`.
 - **Oxlint + Oxfmt** instead of ESLint + Prettier: faster, and type-aware lint rules are included.
 
@@ -369,7 +370,7 @@ AI use was expected for this role, so I treated it as part of the work and kept 
 - The header name `x-api-key`, and deferring the security review to the end.
 - The delivery process: a spec, vertical tickets, stacked PRs that I review in order, nothing upstream without my approval.
 - Keeping the Node-based Docker health check after asking about `curl`.
-- **The card studio UI**: the idea of a card that turns over, a design that follows the occasion, choosing the message to put on it, and the company's visual identity. I directed it iteration by iteration on a local prototype (card size, layout, pills with "Other", copy, flip behavior) before promoting it to the main page.
+- **The card designer UI**: the idea of a card that turns over, a design for each occasion (after real greeting cards I collected as references), choosing the message to put on it, names and sign-off kept on the device, the font choice, and moving away from a generic "AI app" look. I directed it iteration by iteration on a separate route (layout, sizes, a collapsible Personalize section, how long messages fit, keeping each pair's suggestions) before making it the only page.
 
 **What Claude proposed and I accepted:**
 

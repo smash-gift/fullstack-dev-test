@@ -100,7 +100,7 @@ describe("Home page", () => {
 
     expect(within(cardPreview()).getByText("With Best Wishes")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Birthday" }));
-    expect(within(cardPreview()).getByText("Happy Birthday")).toBeInTheDocument();
+    expect(within(cardPreview()).getByText("Happy Birthday!")).toBeInTheDocument();
 
     await user.click(
       within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", {
@@ -125,7 +125,7 @@ describe("Home page", () => {
 
     response.resolve(jsonResponse({ suggestions, source: "llm" }));
 
-    const choices = await screen.findByRole("group", { name: "Choose one" });
+    const choices = await screen.findByRole("group", { name: "Pick a message" });
     expect(within(choices).getAllByRole("radio")).toHaveLength(4);
     expect(within(choices).getByRole("radio", { name: texts[0] })).toBeChecked();
     expect(fetchMock).toHaveBeenCalledWith(
@@ -143,14 +143,14 @@ describe("Home page", () => {
     renderPage();
 
     await submitBirthdayFriend(user);
-    const choices = await screen.findByRole("group", { name: "Choose one" });
+    const choices = await screen.findByRole("group", { name: "Pick a message" });
     expect(within(cardPreview()).getAllByText(texts[0]).length).toBeGreaterThan(0);
 
     await user.click(within(choices).getByRole("radio", { name: texts[2] }));
 
     const card = cardPreview();
     expect(within(card).getByText("Dear friend,")).toBeInTheDocument();
-    expect(within(card).getAllByText(texts[2]).length).toBeGreaterThan(1);
+    expect(within(card).getByText(texts[2])).toBeInTheDocument();
     expect(
       within(card).getByRole("button", { name: "Show the front of the card" }),
     ).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe("Home page", () => {
     renderPage();
 
     await submitBirthdayFriend(user);
-    const choices = await screen.findByRole("group", { name: "Choose one" });
+    const choices = await screen.findByRole("group", { name: "Pick a message" });
     expect(within(choices).getAllByRole("radio")).toHaveLength(4);
 
     await user.click(within(choices).getByRole("radio", { name: "Write my own message" }));
@@ -182,7 +182,7 @@ describe("Home page", () => {
     renderPage();
 
     await submitBirthdayFriend(user);
-    await screen.findByRole("group", { name: "Choose one" });
+    await screen.findByRole("group", { name: "Pick a message" });
     expect(screen.getByRole("button", { name: "Show the front of the card" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Wedding" }));
@@ -210,7 +210,7 @@ describe("Home page", () => {
     await user.type(screen.getByLabelText("Other relationship"), "Mentor");
     await user.click(screen.getByRole("button", { name: SUBMIT }));
 
-    await screen.findByRole("group", { name: "Choose one" });
+    await screen.findByRole("group", { name: "Pick a message" });
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/suggestions",
       expect.objectContaining({
@@ -226,7 +226,7 @@ describe("Home page", () => {
 
     await submitBirthdayFriend(user);
 
-    const choices = await screen.findByRole("group", { name: "Choose one" });
+    const choices = await screen.findByRole("group", { name: "Pick a message" });
     expect(within(choices).getByText(/AI writer is unavailable/)).toBeInTheDocument();
     expect(within(choices).getAllByRole("radio")).toHaveLength(4);
   });
@@ -238,7 +238,7 @@ describe("Home page", () => {
 
     await submitBirthdayFriend(user);
 
-    await screen.findByRole("group", { name: "Choose one" });
+    await screen.findByRole("group", { name: "Pick a message" });
     expect(screen.queryByText(/AI writer is unavailable/)).not.toBeInTheDocument();
   });
 
@@ -304,7 +304,7 @@ describe("Home page", () => {
     await screen.findByRole("alert");
     await user.click(screen.getByRole("button", { name: SUBMIT }));
 
-    await screen.findByRole("group", { name: "Choose one" });
+    await screen.findByRole("group", { name: "Pick a message" });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -325,7 +325,7 @@ describe("Home page", () => {
     await submitBirthdayFriend(user);
     await user.click(await screen.findByRole("button", { name: "Show me different ones" }));
 
-    const choices = await screen.findByRole("group", { name: "Choose one" });
+    const choices = await screen.findByRole("group", { name: "Pick a message" });
     expect(await within(choices).findByRole("radio", { name: "Fresh one." })).toBeChecked();
     expect(within(choices).queryByRole("radio", { name: texts[0] })).not.toBeInTheDocument();
     expect(sentBody(fetchMock, 1)).toEqual({
@@ -341,7 +341,7 @@ describe("Home page", () => {
     renderPage();
 
     await submitBirthdayFriend(user);
-    await screen.findByRole("group", { name: "Choose one" });
+    await screen.findByRole("group", { name: "Pick a message" });
     await user.click(screen.getByRole("button", { name: "Colleague" }));
     await user.click(screen.getByRole("button", { name: SUBMIT }));
 

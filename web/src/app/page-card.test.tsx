@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import CardPage from "./page";
+import Home from "./page";
 
 const texts = [
   "Happy birthday! Wishing you a year full of laughter and good friends.",
@@ -16,7 +16,7 @@ const SUBMIT = "Suggest messages for my card";
 function renderPage() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <CardPage />
+      <Home />
     </QueryClientProvider>,
   );
 }
@@ -41,16 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Card designer page", () => {
-  it("designs the card for the chosen occasion", async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    expect(within(card()).getByRole("heading", { name: "With Best Wishes" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Wedding" }));
-    expect(within(card()).getByRole("heading", { name: "Happily Ever After" })).toBeInTheDocument();
-  });
-
+describe("Home page: card design and personalization", () => {
   it("picks the design from a typed occasion, or uses the person's own words", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -107,27 +98,6 @@ describe("Card designer page", () => {
     expect(within(card()).getByText(/Cheers,\s*João/)).toBeInTheDocument();
   });
 
-  it("shows the design first and turns the card over to the message once there is one", async () => {
-    const user = userEvent.setup();
-    stubSuggestions();
-    renderPage();
-
-    expect(
-      screen.getByRole("button", { name: "Show the message side of the card" }),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Birthday" }));
-    await user.click(screen.getByRole("button", { name: "Friend" }));
-    await user.click(screen.getByRole("button", { name: SUBMIT }));
-    expect(
-      await screen.findByRole("button", { name: "Show the front of the card" }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Show the front of the card" }));
-    expect(
-      screen.getByRole("button", { name: "Show the message side of the card" }),
-    ).toBeInTheDocument();
-  });
-
   it("hides the suggestions once another occasion or relationship is picked", async () => {
     const user = userEvent.setup();
     stubSuggestions();
@@ -164,22 +134,5 @@ describe("Card designer page", () => {
     await user.click(screen.getByRole("button", { name: "Friend" }));
     expect(screen.getByRole("radio", { name: texts[0] })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("puts the chosen message, or the person's own, on the card", async () => {
-    const user = userEvent.setup();
-    stubSuggestions();
-    renderPage();
-
-    await user.click(screen.getByRole("button", { name: "Birthday" }));
-    await user.click(screen.getByRole("button", { name: "Friend" }));
-    await user.click(screen.getByRole("button", { name: SUBMIT }));
-
-    await user.click(await screen.findByRole("radio", { name: texts[1] }));
-    expect(within(card()).getByText(texts[1])).toBeInTheDocument();
-
-    await user.click(screen.getByRole("radio", { name: "Write my own message" }));
-    await user.type(screen.getByLabelText("Your message"), "See you soon!");
-    expect(within(card()).getByText("See you soon!")).toBeInTheDocument();
   });
 });

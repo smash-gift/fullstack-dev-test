@@ -60,11 +60,12 @@ export function CardDesigner() {
   // On small screens the card comes right after the form, so the person sees it while choosing
   // a message; on large screens it stays in its own column, next to both.
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-x-14">
       <section className="flex flex-col gap-8 lg:col-start-1" aria-label="Card details">
-        <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-8" onSubmit={handleSubmit}>
           <ChoiceField
             id="occasion"
+            step={1}
             label="Occasion"
             placeholder="Type the occasion"
             presets={OCCASION_PRESETS}
@@ -77,6 +78,7 @@ export function CardDesigner() {
           />
           <ChoiceField
             id="relationship"
+            step={2}
             label="Relationship"
             placeholder="Type the relationship"
             presets={RELATIONSHIP_PRESETS}
@@ -89,7 +91,7 @@ export function CardDesigner() {
             type="submit"
             size="lg"
             disabled={!isComplete || query.isFetching}
-            className="h-11 rounded-full bg-[linear-gradient(135deg,var(--brand-ink)_0%,var(--primary)_100%)] shadow-[0_10px_30px_-12px_var(--primary)] hover:opacity-95"
+            className="h-11 rounded-md text-[0.95rem] hover:bg-primary/90"
           >
             {query.isFetching ? "Suggesting messages…" : "Suggest messages for my card"}
           </Button>
@@ -99,7 +101,7 @@ export function CardDesigner() {
       </section>
 
       <section
-        className="flex flex-col items-center gap-4 lg:sticky lg:top-10 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        className="flex flex-col items-center gap-4 rounded-xl bg-[var(--desk)] px-6 py-10 sm:px-10 lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-14"
         aria-label="Card preview"
       >
         <OccasionCard

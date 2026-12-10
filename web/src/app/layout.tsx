@@ -3,6 +3,7 @@ import {
   Caveat,
   Courier_Prime,
   Dancing_Script,
+  Fraunces,
   Great_Vibes,
   Inter,
   Playfair_Display,
@@ -35,7 +36,13 @@ const greatVibes = Great_Vibes({
 const dancing = Dancing_Script({ variable: "--font-dancing", subsets: ["latin"] });
 const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: "400" });
 
-const fontVariables = [inter, rubik, caveat, playfair, greatVibes, dancing, courier]
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+});
+
+const fontVariables = [inter, rubik, caveat, playfair, greatVibes, dancing, courier, fraunces]
   .map((font) => font.variable)
   .join(" ");
 

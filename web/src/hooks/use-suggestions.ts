@@ -20,17 +20,16 @@ function pairKey(pair: Pair): string {
  * to a pair shows the messages it already had, without a new request. Asking again for the same
  * pair sends the ids already shown, so the answer brings messages the person has not seen.
  *
- * `current` is the pair on screen. Without it, the hook follows the last submitted pair.
+ * `current` is the pair on screen.
  */
-export function useSuggestions(current?: Pair) {
+export function useSuggestions(current: Pair) {
   const [requests, setRequests] = useState<Record<string, SuggestionsRequest>>({});
-  const [lastKey, setLastKey] = useState<string | null>(null);
-  const activeKey = current ? pairKey(current) : lastKey;
-  const request = (activeKey && requests[activeKey]) || null;
+  const activeKey = pairKey(current);
+  const request = requests[activeKey] ?? null;
 
   const query = useQuery({
     queryKey: ["suggestions", request],
-    queryFn: ({ signal }) => fetchSuggestions(request!, signal),
+    queryFn: ({ signal }) => fetchSuggestions(request, signal),
     enabled: request !== null,
     retry: false,
     // An answer never goes stale or leaves the cache on its own: new messages come only when the
@@ -42,7 +41,6 @@ export function useSuggestions(current?: Pair) {
   function submit(next: Pair) {
     const key = pairKey(next);
     const existing = requests[key];
-    setLastKey(key);
     if (!existing) {
       setRequests({ ...requests, [key]: { ...next, seen: [] } });
     } else if (key !== activeKey) {

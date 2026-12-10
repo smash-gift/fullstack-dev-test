@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { InfoIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { StepNumber } from "@/components/choice-field";
 import { Button } from "@/components/ui/button";
 import type { Suggestion } from "@/lib/suggestions";
 
@@ -20,14 +21,14 @@ type MessagePickerProps = {
 };
 
 const OPTION =
-  "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm leading-snug transition-colors";
+  "flex cursor-pointer items-center gap-3 rounded-md border px-3.5 py-3 text-sm leading-snug transition-colors";
 
 function optionClass(isSelected: boolean) {
   return cn(
     OPTION,
     isSelected
-      ? "border-primary bg-primary/5"
-      : "border-border bg-white/70 hover:border-foreground/30 hover:bg-white",
+      ? "border-primary bg-card shadow-[inset_3px_0_0_var(--primary)]"
+      : "border-border bg-card/60 hover:border-foreground/30 hover:bg-card",
   );
 }
 
@@ -50,7 +51,10 @@ export function MessagePicker({
 
   return (
     <fieldset className="flex w-full flex-col gap-2">
-      <legend className="mb-2 font-heading text-sm font-medium">Choose one</legend>
+      <legend className="mb-2 font-heading text-sm font-medium">
+        <StepNumber value={4} />
+        Pick a message
+      </legend>
       {isFallback && (
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -88,7 +92,7 @@ export function MessagePicker({
           maxLength={MAX_MESSAGE_LENGTH}
           rows={3}
           placeholder="Write your message"
-          className="w-full animate-in resize-none rounded-xl border border-input bg-white px-3 py-2 text-sm leading-snug duration-200 outline-none fade-in slide-in-from-top-1 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="w-full animate-in resize-none rounded-md border border-input bg-white px-3 py-2 text-sm leading-snug duration-200 outline-none fade-in slide-in-from-top-1 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           onChange={(event) => onCustomMessageChange(event.target.value)}
         />
       )}
@@ -96,7 +100,7 @@ export function MessagePicker({
         type="button"
         variant="ghost"
         size="sm"
-        className="mt-1 self-start rounded-full"
+        className="mt-1 self-start"
         onClick={onShowDifferent}
       >
         <RefreshCwIcon aria-hidden />
