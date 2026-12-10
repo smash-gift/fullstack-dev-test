@@ -1,3 +1,5 @@
+import { InfoIcon } from "lucide-react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -11,9 +13,21 @@ export function SuggestionResultsLoading() {
   );
 }
 
-export function SuggestionResults({ suggestions }: { suggestions: string[] }) {
+type SuggestionResultsProps = {
+  suggestions: string[];
+  source: "llm" | "fallback";
+};
+
+export function SuggestionResults({ suggestions, source }: SuggestionResultsProps) {
   return (
     <section aria-label="Suggestions" className="flex flex-col gap-3">
+      {source === "fallback" && (
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+          Our AI writer is unavailable right now, so here are some of our favorite standard
+          messages.
+        </p>
+      )}
       <ul className="flex flex-col gap-3">
         {suggestions.map((suggestion) => (
           <li key={suggestion}>

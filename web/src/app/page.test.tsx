@@ -101,4 +101,37 @@ describe("Home page", () => {
       }),
     );
   });
+
+  it("tells the person when the suggestions are standard ones", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ suggestions, source: "fallback" })),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Birthday" }));
+    await user.click(screen.getByRole("button", { name: "Friend" }));
+    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+
+    const list = await screen.findByRole("region", { name: "Suggestions" });
+    expect(within(list).getByText(/AI writer is unavailable/)).toBeInTheDocument();
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("shows no notice for AI-generated suggestions", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ suggestions, source: "llm" })),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Birthday" }));
+    await user.click(screen.getByRole("button", { name: "Friend" }));
+    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+
+    await screen.findByRole("region", { name: "Suggestions" });
+    expect(screen.queryByText(/AI writer is unavailable/)).not.toBeInTheDocument();
+  });
 });

@@ -16,7 +16,10 @@ export function GiftMessageSuggester() {
       <SuggestionForm isLoading={suggestions.isFetching} onSubmit={setRequest} />
       {suggestions.isFetching && <SuggestionResultsLoading />}
       {!suggestions.isFetching && suggestions.data && (
-        <SuggestionResults suggestions={suggestions.data.suggestions} />
+        <SuggestionResults
+          suggestions={suggestions.data.suggestions}
+          source={suggestions.data.source}
+        />
       )}
     </div>
   );
