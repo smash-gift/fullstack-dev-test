@@ -129,11 +129,30 @@ export function createSuggestionService({
     }
   }
 
+  // The bank is an optimization: when its store fails, the request goes on without it
+  // (read as empty, skip storing) instead of falling back to standard messages.
+  async function readBank(pairKey: string): Promise<Message[]> {
+    try {
+      return await bank.list(pairKey);
+    } catch (error) {
+      logger.warn({ err: error }, "Message bank read failed; asking the LLM");
+      return [];
+    }
+  }
+
+  async function writeBank(pairKey: string, messages: Message[]): Promise<void> {
+    try {
+      await bank.add(pairKey, messages);
+    } catch (error) {
+      logger.warn({ err: error }, "Message bank write failed; serving without storing");
+    }
+  }
+
   async function suggestForPreset(
     pair: PresetPair,
     seen: ReadonlySet<string>,
   ): Promise<SuggestionsResponse> {
-    const banked = await bank.list(pair.key);
+    const banked = await readBank(pair.key);
     const unseen = banked.filter((message) => !seen.has(message.id));
     if (unseen.length >= SUGGESTION_COUNT) {
       return { suggestions: pick(unseen, SUGGESTION_COUNT), source: "bank" };
@@ -144,7 +163,7 @@ export function createSuggestionService({
       written,
       banked.map((message) => message.text),
     ).map((text) => ({ id: newMessageId(), text }));
-    await bank.add(pair.key, fresh);
+    await writeBank(pair.key, fresh);
 
     // Repeats were dropped: fill up with unseen messages first, then with seen ones.
     const fill = [...pick(unseen, SUGGESTION_COUNT), ...pick(banked, SUGGESTION_COUNT)];

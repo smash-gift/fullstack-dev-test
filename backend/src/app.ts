@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import type { Redis } from "ioredis";
 
 import { registerApiKeyAuth } from "./http/api-key-auth.js";
 import { registerErrorHandling } from "./http/errors.js";
@@ -26,6 +27,8 @@ export type AppOptions = {
   rateLimitPolicy?: RateLimitPolicy;
   /** Where LLM messages for preset pairs are kept and shared. */
   messageBank?: MessageBank;
+  /** Shares the rate-limit counters between instances. Without it, they live in memory. */
+  redis?: Redis;
   /** Random source for picking messages and prompt angles, so tests can be deterministic. */
   random?: Random;
 };
@@ -38,6 +41,7 @@ export function buildApp({
   llmCallPolicy = DEFAULT_LLM_CALL_POLICY,
   rateLimitPolicy = DEFAULT_RATE_LIMIT_POLICY,
   messageBank = new InMemoryMessageBank(),
+  redis,
   random = Math.random,
 }: AppOptions): FastifyInstance {
   // 4 KB fits the occasion, the relationship and up to 100 seen message ids.
@@ -54,7 +58,7 @@ export function buildApp({
 
   // Routes are registered after the rate limiter so its onRoute hook sees them.
   app.register(async (instance) => {
-    await registerRateLimit(instance, apiKey, rateLimitPolicy);
+    await registerRateLimit(instance, apiKey, rateLimitPolicy, redis);
     instance.get("/health", { config: { public: true, rateLimit: false } }, async () => ({
       status: "ok",
     }));

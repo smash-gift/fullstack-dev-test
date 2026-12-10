@@ -1,5 +1,6 @@
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Redis } from "ioredis";
 
 import { hasValidApiKey } from "./api-key-auth.js";
 
@@ -37,10 +38,14 @@ export async function registerRateLimit(
   app: FastifyInstance,
   apiKey: string,
   policy: RateLimitPolicy,
+  redis?: Redis,
 ): Promise<void> {
   await app.register(rateLimit, {
     max: policy.max,
     timeWindow: policy.timeWindowMs,
+    // With Redis, every instance shares the counters. If Redis is down, requests are let through
+    // rather than refused: the limit is a cost guard, not worth an outage.
+    ...(redis && { redis, nameSpace: "rate-limit:", skipOnError: true }),
     keyGenerator: (request) => clientKey(request, apiKey),
     errorResponseBuilder: (_request, context) =>
       new RateLimitedError(Math.max(1, Math.ceil(context.ttl / 1000))),

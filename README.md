@@ -14,7 +14,7 @@ docker compose up --build   # then open http://localhost:3000 (no API key needed
 - **A shared message bank.** Messages the LLM writes are reused across visitors, so the AI cost per request falls as usage grows.
 - **The OpenAI key never leaves the backend.** The browser talks only to its own origin; a Next.js Route Handler proxies to a backend that is not published.
 - **A measured prompt.** Evals against the real model found a language injection, and prompt v2 fixed it.
-- **Tested end to end.** 82 backend and 39 web tests, Playwright against the real stack, and CI on every pull request.
+- **Tested end to end.** 87 backend and 39 web tests, Playwright against the real stack, and CI on every pull request.
 
 | Part    | Stack                                                   | Folder                |
 | ------- | ------------------------------------------------------- | --------------------- |
@@ -48,7 +48,7 @@ That is all. To use the LLM, or to set your own shared secret, copy `.env.exampl
 
 Open **http://localhost:3000**.
 
-Only the web app is published (port 3000). The backend is reachable only from the web container, and the web container starts once the backend's health check passes.
+Only the web app is published (port 3000). The backend and Redis are reachable only inside the Compose network, and each service starts once the one it depends on is healthy.
 
 ### Option B: npm (development, hot reload)
 
@@ -80,7 +80,7 @@ flowchart LR
     rh -->|POST /v1/suggestions<br/>x-api-key| route
     subgraph backend [backend: Fastify]
       route[Route<br/>auth · rate limit · validation] --> service[Suggestion service<br/>timeout · retry · dedupe]
-      service --> bank[(Message bank<br/>in memory)]
+      service --> bank[(Message bank<br/>Redis or in memory)]
       service --> provider[LlmProvider<br/>OpenAI adapter]
       service --> fallback[(Curated<br/>fallback messages)]
     end
@@ -121,7 +121,7 @@ npm run test:e2e     # end-to-end tests (first time: npx playwright install chro
 
 The GitHub Actions CI runs `check`, the end-to-end tests, and builds both Docker images on every pull request.
 
-82 backend tests, 39 web tests, end-to-end tests with Playwright against the real stack, and prompt evals against the real model. What each covers: [technical details](docs/technical.md#tests).
+87 backend tests, 39 web tests, end-to-end tests with Playwright against the real stack, and prompt evals against the real model. What each covers: [technical details](docs/technical.md#tests).
 
 ## How I used AI
 

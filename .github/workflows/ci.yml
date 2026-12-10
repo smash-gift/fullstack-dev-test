@@ -15,6 +15,14 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # The message bank tests also run against a real Redis.
+    services:
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,6 +34,8 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+        env:
+          REDIS_URL: redis://localhost:6379
 
   e2e:
     runs-on: ubuntu-latest

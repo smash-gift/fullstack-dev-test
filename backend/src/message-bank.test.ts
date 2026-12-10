@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+
+import { Redis } from "ioredis";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LlmProviderError, type LlmResult } from "./llm/llm-provider.js";
 import { fallbackSuggestions } from "./suggestions/fallback.js";
-import { InMemoryMessageBank } from "./suggestions/message-bank.js";
+import { InMemoryMessageBank, type MessageBank } from "./suggestions/message-bank.js";
+import { RedisMessageBank } from "./suggestions/redis-message-bank.js";
 import { fakeLlm, idsOf, textResult, textsOf } from "./test/fake-llm.js";
 import { authHeaders, buildTestApp } from "./test/test-app.js";
 
@@ -30,11 +34,41 @@ function batches(list: string[][] = BATCHES) {
   return (): LlmResult => textResult({ suggestions: list[call++ % list.length] });
 }
 
+type MakeBank = (maxPerPair: number) => MessageBank;
+
+// Every bank test runs against the in-memory bank, and against Redis too when REDIS_URL is set
+// (CI runs a Redis service), so both stores keep the same behavior.
+const redisUrl = process.env.REDIS_URL;
+const redis = redisUrl ? new Redis(redisUrl, { lazyConnect: true }) : undefined;
+const testPrefix = `test-${randomUUID()}:`;
+
+const STORES: [string, MakeBank][] = [
+  ["in memory", (maxPerPair) => new InMemoryMessageBank({ maxPerPair })],
+  ...(redis
+    ? [
+        [
+          "Redis",
+          (maxPerPair: number) =>
+            new RedisMessageBank(redis, { maxPerPair }, `${testPrefix}${randomUUID()}:`),
+        ] satisfies [string, MakeBank],
+      ]
+    : []),
+];
+
+let makeBank: MakeBank = STORES[0]![1];
+
+afterAll(async () => {
+  if (!redis) return;
+  const keys = await redis.keys(`${testPrefix}*`);
+  if (keys.length > 0) await redis.del(...keys);
+  await redis.quit();
+});
+
 function setup(respond: Parameters<typeof fakeLlm>[0] = batches(), maxPerPair = 100) {
   const fake = fakeLlm(respond);
   const app = buildTestApp({
     llm: fake.llm,
-    messageBank: new InMemoryMessageBank({ maxPerPair }),
+    messageBank: makeBank(maxPerPair),
     llmCallPolicy: { attemptTimeoutMs: 50, totalBudgetMs: 100, retryDelayMs: 0 },
   });
   async function ask(occasion: string, relationship: string, seen?: string[]) {
@@ -51,7 +85,11 @@ function setup(respond: Parameters<typeof fakeLlm>[0] = batches(), maxPerPair = 
 
 const sorted = (texts: string[]) => texts.toSorted();
 
-describe("message bank", () => {
+describe.each(STORES)("message bank (%s)", (_store, make) => {
+  beforeAll(() => {
+    makeBank = make;
+  });
+
   it("serves a preset pair from the bank on the next request, without calling the LLM", async () => {
     const { ask, calls } = setup();
 
@@ -200,4 +238,35 @@ describe("message bank", () => {
     expect(response.json()).toMatchObject({ error: { code: "INVALID_INPUT" } });
     expect(calls).toHaveLength(0);
   });
+});
+
+/** A store that is down: every read or write fails. */
+function brokenBank(fails: "list" | "add"): MessageBank {
+  const bank = new InMemoryMessageBank();
+  return {
+    list: (key) => (fails === "list" ? Promise.reject(new Error("store down")) : bank.list(key)),
+    add: (key, messages) =>
+      fails === "add" ? Promise.reject(new Error("store down")) : bank.add(key, messages),
+  };
+}
+
+describe("message bank failures", () => {
+  it.each(["list", "add"] as const)(
+    "serves LLM messages, not the fallback, when the bank's %s fails",
+    async (fails) => {
+      const fake = fakeLlm(batches());
+      const app = buildTestApp({ llm: fake.llm, messageBank: brokenBank(fails) });
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/suggestions",
+        headers: authHeaders,
+        payload: { occasion: "Birthday", relationship: "Friend" },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ source: "llm" });
+      expect(textsOf(response.json())).toEqual(BATCHES[0]);
+    },
+  );
 });

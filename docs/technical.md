@@ -20,22 +20,23 @@ Both apps validate their environment at startup and refuse to start with a clear
 | backend | `INTERNAL_API_KEY`    | yes      |                      | Shared secret the web app must send in `x-api-key`. At least 16 characters.       |
 | backend | `OPENAI_MODEL`        | no       | `gpt-4o-mini`        | Model used for suggestions.                                                       |
 | backend | `PORT` / `HOST`       | no       | `4000` / `127.0.0.1` | Listen address (`0.0.0.0` inside Docker).                                         |
+| backend | `REDIS_URL`           | no       |                      | Redis for the message bank and the rate limit. Unset: both live in memory.        |
 | web     | `BACKEND_URL`         | yes      |                      | Backend base URL, server-side only.                                               |
 | web     | `INTERNAL_API_KEY`    | yes      |                      | Same value as the backend's.                                                      |
 | web     | `TRUST_PROXY_HEADERS` | no       | `false`              | Trust `x-forwarded-for` from an edge proxy (see [Rate limiting](#rate-limiting)). |
 
-With Docker Compose, every variable is optional: set `OPENAI_API_KEY`, `INTERNAL_API_KEY` and `OPENAI_MODEL` in the root `.env` as needed. Compose fills in the rest.
+With Docker Compose, every variable is optional: set `OPENAI_API_KEY`, `INTERNAL_API_KEY` and `OPENAI_MODEL` in the root `.env` as needed. Compose fills in the rest, including Redis.
 
 ## Code layout
 
 ```text
 backend/src
 ├── app.ts                      # buildApp(): wires everything; dependencies injected (LLM, clock, policies)
-├── server.ts                   # reads env, creates the OpenAI provider, starts listening
+├── server.ts                   # reads env, creates the OpenAI provider and the optional Redis client, starts listening
 ├── config.ts                   # env validation (zod)
 ├── http/                       # API-key auth, rate limiting, error envelope
 ├── llm/                        # LlmProvider interface + thin OpenAI adapter
-└── suggestions/                # route, service (bank/timeout/retry/fallback), message bank, dedupe, presets, prompt, fallback texts
+└── suggestions/                # route, service (bank/timeout/retry/fallback), message bank (memory or Redis), dedupe, presets, prompt, fallback texts
 
 web/src
 ├── app/page.tsx                # the page
@@ -171,6 +172,7 @@ Unit tests prove the code handles whatever the model returns; they cannot say wh
 - **10 requests per minute per client**, using `@fastify/rate-limit`. Over the limit, the backend answers `429` with `Retry-After`, and the page says "Too many requests" and when to try again.
 - Requests without the shared secret are rejected with `401` before reaching the limiter or the LLM.
 - **Which client?** The backend counts by the `x-forwarded-for` address only when the request carries the shared secret, which only the web app has. The web app sends that header only with `TRUST_PROXY_HEADERS=true`, which is meant for a deployment behind an edge proxy that sets the header. Otherwise a browser could forge it, so by default the web app sends none.
+- **Shared counters:** with `REDIS_URL`, every backend instance counts in the same Redis. If Redis is down, requests are let through (`skipOnError`): the limit guards cost, and refusing everyone would be an outage.
 - **Trade-off:** locally, every browser shares one bucket of 10/min. That is fine for a demo; production needs the edge proxy (see below).
 - `/health` is not rate limited.
 
@@ -185,7 +187,9 @@ Instead of a cache of one answer per input, the backend keeps a **message bank**
 - **Free text is never stored.** Each request with an "Other" value asks the LLM, and its messages are not shown to anyone else. The rate limit bounds what that can cost.
 - **Fallback messages are never stored**, so the next request tries the LLM again. They have fixed ids, so "Show me different ones" moves on to other standard messages too.
 
-**The trade-off.** The bank is more moving parts than a cache: state that must survive restarts and be shared between instances (Redis in production, see below). In return, **the LLM cost per request falls as usage grows**: the more people ask for a pair, the more messages it has and the fewer calls it needs, while variety grows instead of shrinking. A popular pair stops costing anything once its bank is large enough. If the product charged credits per click, each click would keep its revenue while its AI cost trends toward zero.
+**Where it lives.** With `REDIS_URL` (Docker Compose sets it), the bank is one Redis list per pair, shared by every backend instance and kept across restarts (append-only file). Without it, the bank lives in memory, per process. The bank is an optimization, so it fails open: if Redis is down, a read counts as an empty bank and a write is skipped, and the request still gets LLM messages instead of the fallback.
+
+**The trade-off.** The bank is more moving parts than a cache: state that must survive restarts and be shared between instances, which is why Redis is in the stack. In return, **the LLM cost per request falls as usage grows**: the more people ask for a pair, the more messages it has and the fewer calls it needs, while variety grows instead of shrinking. A popular pair stops costing anything once its bank is large enough. If the product charged credits per click, each click would keep its revenue while its AI cost trends toward zero.
 
 The web app keeps answers in TanStack Query with no expiry, and asks again only when the person clicks "Show me different ones" or submits the same pair again, sending the ids already shown.
 
@@ -242,7 +246,7 @@ The remaining items are listed below.
 
 What I would change before real traffic:
 
-1. **A shared store (Redis)** for the message bank and the rate limiter. Both live in memory today: they are per instance and reset on restart, and several instances would each allow 10/min.
+1. **A managed Redis** with replication and backups, instead of the single Compose container. The app already uses it for the bank and the rate limit when `REDIS_URL` is set.
 2. **An edge proxy or load balancer** that overwrites `x-forwarded-for`, with `TRUST_PROXY_HEADERS=true`, so rate limiting is per real client instead of one shared bucket. A per-IP limit at the edge (WAF) would also help.
 3. **An OpenAI spend limit** on the project, plus alerts. The key should live in a secret manager, not a `.env` file.
 4. **The OpenAI Moderation API** on input and output, if users can type free text in a public product.
@@ -252,14 +256,14 @@ What I would change before real traffic:
 
 ## Tests
 
-- **Backend (82 tests, Vitest + Fastify `inject`).** Everything goes through HTTP, with a fake `LlmProvider` and an in-memory message bank:
+- **Backend (87 tests, Vitest + Fastify `inject`).** Everything goes through HTTP, with a fake `LlmProvider`. The message bank tests run against the in-memory bank and, when `REDIS_URL` is set (CI runs a Redis service), against Redis too:
   - the happy path;
   - each failure type falls back without leaking details;
   - the retry happens only for transient errors, at most once, within budget;
   - validation and the error envelope (400/404/413/415/500);
   - API-key auth;
   - rate limiting and IP trust;
-  - the message bank: served without an LLM call, shared across visitors and typed presets, new messages once all were seen, repeats dropped, the cap, free text and fallback never stored, `seen` validation;
+  - the message bank: fails open when its store is down, served without an LLM call, shared across visitors and typed presets, new messages once all were seen, repeats dropped, the cap, free text and fallback never stored, `seen` validation;
   - a snapshot of the prompt.
 - **Prompt evals (manual, real model).** See [Prompt evals](#prompt-evals). Their checks have unit tests of their own.
 - **Web (39 tests, Vitest + Testing Library).** The page is rendered with a real `QueryClient` and a mocked `fetch`:

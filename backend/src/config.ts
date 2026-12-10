@@ -11,6 +11,12 @@ const envSchema = z.object({
   INTERNAL_API_KEY: z.string().min(16, "INTERNAL_API_KEY must be at least 16 characters"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
   HOST: z.string().min(1).default("127.0.0.1"),
+  // Optional: with it, the message bank and the rate limit live in Redis; without it, in memory.
+  REDIS_URL: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined)
+    .pipe(z.url({ protocol: /^rediss?$/ }).optional()),
 });
 
 export type Config = {
@@ -20,6 +26,8 @@ export type Config = {
   internalApiKey: string;
   port: number;
   host: string;
+  /** Undefined when the bank and the rate limit stay in memory. */
+  redisUrl: string | undefined;
 };
 
 /** Reads and validates the environment. Throws with every problem listed, so boot fails fast. */
@@ -28,12 +36,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!result.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
   }
-  const { OPENAI_API_KEY, OPENAI_MODEL, INTERNAL_API_KEY, PORT, HOST } = result.data;
+  const { OPENAI_API_KEY, OPENAI_MODEL, INTERNAL_API_KEY, PORT, HOST, REDIS_URL } = result.data;
   return {
     openAiApiKey: OPENAI_API_KEY,
     openAiModel: OPENAI_MODEL,
     internalApiKey: INTERNAL_API_KEY,
     port: PORT,
     host: HOST,
+    redisUrl: REDIS_URL,
   };
 }
