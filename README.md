@@ -63,11 +63,9 @@ The diagram below summarizes the flow: the user enters occasion and relationship
 - Organize the project so that UI, API client, and state are clearly separated. We expect readable, maintainable code.
 - Styling is up to you. Our stack is Tailwind + shadcn/ui, but it is not required.
 
-
 ### 3. Documentation (in your fork's README)
 
 Your fork's README must include: how to run the project (backend and app), a short description of the architecture (a diagram is encouraged), your decisions and trade-offs (errors, rate limiting, cost/caching), and—if you used an AI assistant—how you used it and what you implemented or decided yourself.
-
 
 ### 4. Tests (optional but valued)
 
