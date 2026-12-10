@@ -1,5 +1,6 @@
 "use client";
 
+import { SparklesIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,8 @@ type ChoiceFieldProps = {
   presets: readonly string[];
   value: string;
   onChange: (value: string) => void;
+  /** Shown under the "Other" text field, for example a privacy note. */
+  otherHint?: string;
 };
 
 /** Pills for common values plus "Other", which reveals a text field for anything else. */
@@ -25,6 +28,7 @@ export function ChoiceField({
   presets,
   value,
   onChange,
+  otherHint,
 }: ChoiceFieldProps) {
   const [isOther, setIsOther] = useState(false);
   const otherInput = useRef<HTMLInputElement>(null);
@@ -80,6 +84,7 @@ export function ChoiceField({
         <Input
           id={`${id}-other`}
           aria-label={`Other ${label.toLowerCase()}`}
+          aria-describedby={otherHint ? `${id}-other-hint` : undefined}
           value={value}
           placeholder={placeholder}
           autoComplete="off"
@@ -88,6 +93,15 @@ export function ChoiceField({
           className="h-10 animate-in rounded-full bg-white px-4 duration-200 fade-in slide-in-from-top-1"
           onChange={(event) => onChange(event.target.value)}
         />
+      )}
+      {isOther && otherHint && (
+        <p
+          id={`${id}-other-hint`}
+          className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground"
+        >
+          <SparklesIcon aria-hidden className="mt-px size-3.5 shrink-0 text-primary" />
+          {otherHint}
+        </p>
       )}
     </fieldset>
   );

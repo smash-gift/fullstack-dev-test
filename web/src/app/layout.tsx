@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
-import { Caveat, Inter, Playfair_Display, Rubik } from "next/font/google";
+import {
+  Caveat,
+  Courier_Prime,
+  Dancing_Script,
+  Great_Vibes,
+  Inter,
+  Playfair_Display,
+  Rubik,
+} from "next/font/google";
 
 import { Providers } from "@/components/providers";
 
@@ -18,7 +26,18 @@ const playfair = Playfair_Display({
   style: ["normal", "italic"],
 });
 
-const fontVariables = [inter, rubik, caveat, playfair].map((font) => font.variable).join(" ");
+const greatVibes = Great_Vibes({
+  variable: "--font-great-vibes",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+const dancing = Dancing_Script({ variable: "--font-dancing", subsets: ["latin"] });
+const courier = Courier_Prime({ variable: "--font-courier", subsets: ["latin"], weight: "400" });
+
+const fontVariables = [inter, rubik, caveat, playfair, greatVibes, dancing, courier]
+  .map((font) => font.variable)
+  .join(" ");
 
 export const metadata: Metadata = {
   title: "Gift card message suggester",
