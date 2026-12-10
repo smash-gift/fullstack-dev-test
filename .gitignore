@@ -4,12 +4,15 @@ node_modules/
 # builds
 dist/
 .next/
+.next-e2e/
 out/
 *.tsbuildinfo
 next-env.d.ts
 
 # tests
 coverage/
+playwright-report/
+test-results/
 
 # env files (examples are committed)
 .env

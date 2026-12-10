@@ -13,7 +13,13 @@
     "es2024": true,
     "node": true
   },
-  "ignorePatterns": ["**/dist/**", "**/.next/**", "**/coverage/**", "**/next-env.d.ts"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "**/next-env.d.ts",
+    "web/src/components/ui/**"
+  ],
   "overrides": [
     {
       "files": ["web/**/*.{ts,tsx}"],
@@ -47,7 +53,7 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest", "server-only"]
       }
     ]
   }

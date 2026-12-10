@@ -15,6 +15,14 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # The message bank tests also run against a real Redis.
+    services:
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,3 +34,32 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+        env:
+          REDIS_URL: redis://localhost:6379
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [backend, web]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --file ${{ matrix.app }}/Dockerfile --tag ${{ matrix.app }}:ci .
