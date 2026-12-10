@@ -27,6 +27,7 @@ export const OCCASION_PRESETS = [
   "Graduation",
   "New baby",
   "Anniversary",
+  "Christmas",
 ] as const;
 
 export const RELATIONSHIP_PRESETS = [

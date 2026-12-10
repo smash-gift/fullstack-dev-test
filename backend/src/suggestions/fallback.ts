@@ -35,6 +35,11 @@ const FALLBACK_BY_OCCASION: Readonly<Record<string, readonly string[]>> = {
     "Celebrating you both today. Wishing you a very happy anniversary.",
     "Cheers to another year of love, laughter and making memories together.",
   ],
+  christmas: [
+    "Merry Christmas! Wishing you a season full of warmth, joy and good company.",
+    "May your Christmas be merry and bright, and your new year even brighter.",
+    "Sending you warm wishes and happy moments this Christmas.",
+  ],
 };
 
 const GENERIC_FALLBACK = [

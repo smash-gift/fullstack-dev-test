@@ -1,6 +1,6 @@
 /**
  * The occasions and relationships the web app offers as presets. Mirrors `web/src/lib/suggestions.ts`.
- * Only preset pairs are stored in the message bank: the set of keys is fixed (6 × 6), so the bank
+ * Only preset pairs are stored in the message bank: the set of keys is fixed (7 × 6), so the bank
  * has a known upper bound and free text can never fill it with junk keys.
  */
 export const OCCASION_PRESETS = [
@@ -10,6 +10,7 @@ export const OCCASION_PRESETS = [
   "Graduation",
   "New baby",
   "Anniversary",
+  "Christmas",
 ] as const;
 
 export const RELATIONSHIP_PRESETS = [
