@@ -118,7 +118,7 @@ describe("Home page", () => {
     response.resolve(jsonResponse({ suggestions, source: "llm" }));
 
     const choices = await screen.findByRole("group", { name: "Choose one" });
-    expect(within(choices).getAllByRole("radio")).toHaveLength(3);
+    expect(within(choices).getAllByRole("radio")).toHaveLength(4);
     expect(within(choices).getByRole("radio", { name: suggestions[0] })).toBeChecked();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/suggestions",
@@ -145,6 +145,26 @@ describe("Home page", () => {
     expect(within(card).getAllByText(suggestions[2]).length).toBeGreaterThan(1);
     expect(
       within(card).getByRole("button", { name: "Show the front of the card" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets the person write their own message on the card", async () => {
+    stubSuggestions();
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+    const choices = await screen.findByRole("group", { name: "Choose one" });
+    expect(within(choices).getAllByRole("radio")).toHaveLength(4);
+
+    await user.click(within(choices).getByRole("radio", { name: "Write my own message" }));
+    const textarea = screen.getByLabelText("Your message");
+    expect(textarea).toHaveFocus();
+    expect(textarea).toHaveAttribute("maxLength", "200");
+    await user.type(textarea, "See you at the party, Ana!");
+
+    expect(
+      within(cardPreview()).getByText("See you at the party, Ana!", { selector: "p" }),
     ).toBeInTheDocument();
   });
 
@@ -200,7 +220,7 @@ describe("Home page", () => {
 
     const choices = await screen.findByRole("group", { name: "Choose one" });
     expect(within(choices).getByText(/AI writer is unavailable/)).toBeInTheDocument();
-    expect(within(choices).getAllByRole("radio")).toHaveLength(3);
+    expect(within(choices).getAllByRole("radio")).toHaveLength(4);
   });
 
   it("shows no notice for AI-generated suggestions", async () => {

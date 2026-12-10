@@ -231,7 +231,7 @@ I chose a Route Handler over a Server Action because the contract is a plain HTT
 - **Fastify instead of NestJS.** One endpoint does not justify NestJS. A layered Fastify app (route → service → `LlmProvider` interface) with injected dependencies gives the same testability with far less code.
 - **TanStack Query instead of a global store.** The only server state is "suggestions for the last submitted input". A query keyed by that input provides loading and error states, cancellation of stale requests and a client cache. The form fields are local state; there is no shared global state, so no Zustand or Redux. The client never retries, because the backend already retries and falls back.
 - **Presets plus "Other".** Pills make the common cases one click away, and an "Other" pill reveals a text field for everything else. The backend validates the input strictly in both cases.
-- **A card studio instead of a plain list.** The suggestions are a means to an end: a message on a card. The page shows a greeting card that turns over in 3D, with a front designed for the occasion (modern or classic style) and the chosen message handwritten on the back. It turns to the front when the occasion, relationship or style changes, and to the back when a message is chosen. The flip respects reduced motion and has a keyboard-accessible button. The look follows the company's public palette and type (purple ink and primary, Rubik and Inter), without its logo or artwork. I validated this as a throwaway local prototype before making it the main page.
+- **A card studio instead of a plain list.** The suggestions are a means to an end: a message on a card. The page shows a greeting card that turns over in 3D, with a front designed for the occasion (modern or classic style) and the chosen message handwritten on the back. A fourth option lets the person write their own message (up to 200 characters). It turns to the front when the occasion, relationship or style changes, and to the back when a message is chosen. The flip respects reduced motion and has a keyboard-accessible button. The look follows the company's public palette and type (purple ink and primary, Rubik and Inter), without its logo or artwork. I validated this as a throwaway local prototype before making it the main page.
 - **Node 24.** Node 20, the version named in the challenge, reached end of life in April 2026. `engines` still accepts `>=20.9`.
 - **Oxlint + Oxfmt** instead of ESLint + Prettier: faster, and type-aware lint rules are included.
 
@@ -285,8 +285,8 @@ The GitHub Actions CI runs `check` and builds both Docker images on every pull r
   - rate limiting and IP trust;
   - cache behavior (hits, TTL, LRU eviction, fallback never cached);
   - a snapshot of the prompt.
-- **Web (29 tests, Vitest + Testing Library).** The page is rendered with a real `QueryClient` and a mocked `fetch`:
-  - loading, the "Choose one" picker, fallback notice, and each error state;
+- **Web (30 tests, Vitest + Testing Library).** The page is rendered with a real `QueryClient` and a mocked `fetch`:
+  - loading, the "Choose one" picker (three suggestions plus "Write my own message"), fallback notice, and each error state;
   - retry on re-submit;
   - presets, the "Other" text field, and the 40-character limit;
   - the card: theme follows the occasion, the chosen message is written on the back, and it turns to the front when the occasion changes.
