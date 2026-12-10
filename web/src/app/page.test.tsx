@@ -35,6 +35,12 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+async function submitBirthdayFriend(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Birthday" }));
+  await user.click(screen.getByRole("button", { name: "Friend" }));
+  await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -133,5 +139,79 @@ describe("Home page", () => {
 
     await screen.findByRole("region", { name: "Suggestions" });
     expect(screen.queryByText(/AI writer is unavailable/)).not.toBeInTheDocument();
+  });
+
+  it("explains an input problem with the message from the API", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        jsonResponse(
+          {
+            error: {
+              code: "INVALID_INPUT",
+              message: "Occasion can only contain letters, spaces and basic punctuation.",
+            },
+          },
+          400,
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Please check your input");
+    expect(alert).toHaveTextContent(
+      "Occasion can only contain letters, spaces and basic punctuation.",
+    );
+  });
+
+  it.each([
+    [
+      "a server error",
+      () =>
+        Promise.resolve(
+          jsonResponse({ error: { code: "INTERNAL_ERROR", message: "stack trace here" } }, 502),
+        ),
+    ],
+    ["a network failure", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("shows a generic message on %s", async (_, reply) => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(reply));
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We couldn't get suggestions");
+    expect(alert).toHaveTextContent("Something went wrong. Please try again.");
+    expect(alert).not.toHaveTextContent("stack trace");
+  });
+
+  it("tries again when the same request is submitted after an error", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(jsonResponse({ suggestions, source: "llm" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+    await screen.findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Suggest messages" }));
+
+    await screen.findByRole("region", { name: "Suggestions" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("limits each field to 40 characters", () => {
+    renderPage();
+
+    expect(screen.getByLabelText("Occasion")).toHaveAttribute("maxLength", "40");
+    expect(screen.getByLabelText("Relationship")).toHaveAttribute("maxLength", "40");
   });
 });

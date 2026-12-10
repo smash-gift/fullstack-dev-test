@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { GENERIC_ERROR_MESSAGE } from "./api-errors";
 import type { SuggestionsRequest, SuggestionsResponse } from "./suggestions";
 
 export class ApiError extends Error {
@@ -12,8 +13,6 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
-
-const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 const suggestionsResponseSchema = z.object({
   suggestions: z.array(z.string()),
@@ -39,9 +38,10 @@ export async function fetchSuggestions(
 
   if (!response.ok) {
     const parsed = apiErrorBodySchema.safeParse(body);
-    throw parsed.success
+    // Only client errors carry a message meant for the person; server errors stay generic.
+    throw parsed.success && response.status < 500
       ? new ApiError(response.status, parsed.data.error.code, parsed.data.error.message)
-      : new ApiError(response.status, "UNKNOWN", GENERIC_ERROR_MESSAGE);
+      : new ApiError(response.status, parsed.data?.error.code ?? "UNKNOWN", GENERIC_ERROR_MESSAGE);
   }
 
   const parsed = suggestionsResponseSchema.safeParse(body);

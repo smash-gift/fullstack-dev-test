@@ -47,6 +47,7 @@ export function PresetField({
         value={value}
         placeholder={placeholder}
         autoComplete="off"
+        maxLength={40}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
