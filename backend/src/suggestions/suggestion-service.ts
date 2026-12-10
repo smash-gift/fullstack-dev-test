@@ -1,4 +1,7 @@
-import type { LlmProvider } from "../llm/llm-provider.js";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { LlmProviderError, type LlmProvider, type Prompt } from "../llm/llm-provider.js";
+import { fallbackSuggestions } from "./fallback.js";
 import { buildSuggestionsPrompt } from "./prompt.js";
 import {
   llmSuggestionsSchema,
@@ -10,6 +13,25 @@ export type SuggestionService = {
   suggest(request: SuggestionsRequest): Promise<SuggestionsResponse>;
 };
 
+export type ServiceLogger = {
+  warn(details: object, message: string): void;
+};
+
+export type LlmCallPolicy = {
+  /** Time allowed for one model call. */
+  attemptTimeoutMs: number;
+  /** Time allowed for all attempts together. */
+  totalBudgetMs: number;
+  /** Pause before the retry. */
+  retryDelayMs: number;
+};
+
+export const DEFAULT_LLM_CALL_POLICY: LlmCallPolicy = {
+  attemptTimeoutMs: 8_000,
+  totalBudgetMs: 10_000,
+  retryDelayMs: 250,
+};
+
 export class InvalidLlmOutputError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -17,18 +39,79 @@ export class InvalidLlmOutputError extends Error {
   }
 }
 
-export function createSuggestionService({ llm }: { llm: LlmProvider }): SuggestionService {
-  return {
-    async suggest(request) {
-      const result = await llm.generate(buildSuggestionsPrompt(request));
+type SuggestionServiceOptions = {
+  llm: LlmProvider;
+  logger: ServiceLogger;
+  policy?: LlmCallPolicy;
+};
 
+/**
+ * Asks the LLM for suggestions and never fails: any LLM problem (timeout, provider error,
+ * refusal, invalid output) is logged and answered with curated fallback suggestions.
+ */
+export function createSuggestionService({
+  llm,
+  logger,
+  policy = DEFAULT_LLM_CALL_POLICY,
+}: SuggestionServiceOptions): SuggestionService {
+  async function attempt(prompt: Prompt, timeoutMs: number): Promise<string[]> {
+    const controller = new AbortController();
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new LlmProviderError("timeout", `No answer within ${timeoutMs} ms`));
+      }, timeoutMs);
+    });
+
+    try {
+      const result = await Promise.race([
+        llm.generate(prompt, { signal: controller.signal }),
+        timeout,
+      ]);
       if (result.kind === "refusal") {
         throw new InvalidLlmOutputError(`Model refused: ${result.refusal}`);
       }
+      return parseSuggestions(result.text);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
-      return { suggestions: parseSuggestions(result.text), source: "llm" };
+  /** At most two attempts: the retry happens only for a transient error with budget left. */
+  async function generateWithRetry(prompt: Prompt): Promise<string[]> {
+    const deadline = Date.now() + policy.totalBudgetMs;
+    try {
+      return await attempt(prompt, Math.min(policy.attemptTimeoutMs, policy.totalBudgetMs));
+    } catch (error) {
+      if (!isTransient(error) || deadline - Date.now() <= policy.retryDelayMs) throw error;
+      logger.warn({ err: error }, "LLM call failed; retrying once");
+      await sleep(policy.retryDelayMs);
+      return attempt(prompt, Math.min(policy.attemptTimeoutMs, deadline - Date.now()));
+    }
+  }
+
+  return {
+    async suggest(request) {
+      try {
+        const suggestions = await generateWithRetry(buildSuggestionsPrompt(request));
+        return { suggestions, source: "llm" };
+      } catch (error) {
+        logger.warn({ err: error, reason: failureReason(error) }, "LLM failed; serving fallback");
+        return { suggestions: fallbackSuggestions(request.occasion), source: "fallback" };
+      }
     },
   };
+}
+
+function isTransient(error: unknown): boolean {
+  return error instanceof LlmProviderError && error.transient;
+}
+
+function failureReason(error: unknown): string {
+  if (error instanceof LlmProviderError) return error.reason;
+  if (error instanceof InvalidLlmOutputError) return "invalid_output";
+  return "unknown";
 }
 
 function parseSuggestions(text: string): string[] {

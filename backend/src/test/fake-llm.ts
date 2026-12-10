@@ -1,12 +1,14 @@
-import type { LlmProvider, LlmResult, Prompt } from "../llm/llm-provider.js";
+import type { GenerateOptions, LlmProvider, LlmResult, Prompt } from "../llm/llm-provider.js";
 
 /** A scripted LlmProvider that records every prompt it receives. */
-export function fakeLlm(respond: (prompt: Prompt) => LlmResult | Promise<LlmResult>) {
+export function fakeLlm(
+  respond: (prompt: Prompt, signal?: AbortSignal) => LlmResult | Promise<LlmResult>,
+) {
   const calls: Prompt[] = [];
   const llm: LlmProvider = {
-    async generate(prompt) {
+    async generate(prompt: Prompt, options: GenerateOptions = {}) {
       calls.push(prompt);
-      return respond(prompt);
+      return respond(prompt, options.signal);
     },
   };
   return { llm, calls };
