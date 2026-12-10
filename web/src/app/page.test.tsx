@@ -214,4 +214,29 @@ describe("Home page", () => {
     expect(screen.getByLabelText("Occasion")).toHaveAttribute("maxLength", "40");
     expect(screen.getByLabelText("Relationship")).toHaveAttribute("maxLength", "40");
   });
+
+  it("tells the person to slow down when rate limited", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        jsonResponse(
+          {
+            error: {
+              code: "RATE_LIMITED",
+              message: "Too many requests. Please try again in 42 seconds.",
+            },
+          },
+          429,
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await submitBirthdayFriend(user);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Too many requests");
+    expect(alert).toHaveTextContent("Please try again in 42 seconds.");
+  });
 });

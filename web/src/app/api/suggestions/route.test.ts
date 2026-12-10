@@ -4,11 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
 const suggestions = ["One.", "Two.", "Three."];
+const SECRET = "shared-secret-0123456789";
 
-function clientRequest(body: unknown) {
+function clientRequest(body: unknown, headers: Record<string, string> = {}) {
   return new Request("http://localhost:3000/api/suggestions", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -23,6 +24,8 @@ function backendReplies(response: Response | Error) {
 
 beforeEach(() => {
   vi.stubEnv("BACKEND_URL", "http://backend.test:4000/");
+  vi.stubEnv("INTERNAL_API_KEY", SECRET);
+  vi.stubEnv("TRUST_PROXY_HEADERS", "false");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -47,6 +50,65 @@ describe("POST /api/suggestions (proxy)", () => {
         body: JSON.stringify({ occasion: "Birthday", relationship: "Friend" }),
       }),
     );
+  });
+
+  it("sends the shared secret to the backend", async () => {
+    const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
+
+    await POST(clientRequest({}));
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("x-api-key")).toBe(SECRET);
+  });
+
+  it("does not forward a client-supplied x-forwarded-for by default", async () => {
+    const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
+
+    await POST(clientRequest({}, { "x-forwarded-for": "6.6.6.6" }));
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.has("x-forwarded-for")).toBe(false);
+  });
+
+  it("forwards the first x-forwarded-for address when TRUST_PROXY_HEADERS=true", async () => {
+    vi.stubEnv("TRUST_PROXY_HEADERS", "true");
+    const fetchMock = backendReplies(Response.json({ suggestions, source: "llm" }));
+
+    await POST(clientRequest({}, { "x-forwarded-for": "203.0.113.9, 10.0.0.2" }));
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("x-forwarded-for")).toBe("203.0.113.9");
+  });
+
+  it("passes a 429 through with Retry-After", async () => {
+    const envelope = {
+      error: {
+        code: "RATE_LIMITED",
+        message: "Too many requests. Please try again in 42 seconds.",
+      },
+    };
+    backendReplies(Response.json(envelope, { status: 429, headers: { "retry-after": "42" } }));
+
+    const response = await POST(clientRequest({}));
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("42");
+    expect(await response.json()).toEqual(envelope);
+  });
+
+  it("hides a backend 401 (secret mismatch) behind a generic 502", async () => {
+    backendReplies(
+      Response.json(
+        { error: { code: "UNAUTHORIZED", message: "Missing or invalid API key." } },
+        { status: 401 },
+      ),
+    );
+
+    const response = await POST(clientRequest({}));
+    const text = await response.text();
+
+    expect(response.status).toBe(502);
+    expect(text).not.toContain("API key");
   });
 
   it("drops fields outside the contract", async () => {
