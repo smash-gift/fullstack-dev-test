@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
 
+import { registerErrorHandling } from "./http/errors.js";
 import type { LlmProvider } from "./llm/llm-provider.js";
 import { suggestionsRoutes } from "./suggestions/routes.js";
 import {
@@ -20,7 +21,8 @@ export function buildApp({
   logger = false,
   llmCallPolicy = DEFAULT_LLM_CALL_POLICY,
 }: AppOptions): FastifyInstance {
-  const app = Fastify({ logger });
+  const app = Fastify({ logger, bodyLimit: 1024 });
+  registerErrorHandling(app);
   const service = createSuggestionService({ llm, logger: app.log, policy: llmCallPolicy });
 
   app.get("/health", async () => ({ status: "ok" }));
