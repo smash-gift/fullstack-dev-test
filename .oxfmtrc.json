@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "**/next-env.d.ts",
+    "package-lock.json"
+  ],
+  "sortImports": {},
+  "sortTailwindcss": {
+    "stylesheet": "./web/src/app/globals.css",
+    "functions": ["clsx", "cn", "cva"]
+  }
+}

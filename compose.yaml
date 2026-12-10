@@ -1,0 +1,69 @@
+# One-command local run: docker compose up --build, then open http://localhost:3000
+# Works with no .env at all: without OPENAI_API_KEY every request gets fallback suggestions.
+# Settings come from ./.env when it exists (copy .env.example).
+x-internal-api-key: &internal-api-key
+  # The default is for local runs only: the backend is not published, so only the web container
+  # can reach it. Set your own value in .env for anything else.
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-local-only-internal-api-key}
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      <<: *internal-api-key
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      HOST: 0.0.0.0
+      PORT: "4000"
+      # Message bank and rate limit in Redis: shared and kept across restarts.
+      REDIS_URL: redis://redis:6379
+    # No published ports: reachable only from the web service on the internal network.
+    expose:
+      - "4000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    # Append-only file, so the message bank survives a restart. No published ports.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      <<: *internal-api-key
+      BACKEND_URL: http://backend:4000
+      TRUST_PROXY_HEADERS: "false"
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  redis-data:
