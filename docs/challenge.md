@@ -25,7 +25,7 @@ You must also handle **failure of the LLM API** (e.g. timeout, 429, 5xx) with a 
 
 The diagram below summarizes the flow: the user enters occasion and relationship in the Next.js app; the app calls your Node.js API; the API calls the LLM and returns 2–3 suggestions. When the LLM fails, the backend should return a safe fallback instead of an error stack.
 
-![Message suggester flow: Next.js app (occasion, relationship) → Node.js API → LLM; fallback path when LLM fails](assets/message-suggester-flow.png)
+![Message suggester flow: Next.js app (occasion, relationship) → Node.js API → LLM; fallback path when LLM fails](../assets/message-suggester-flow.png)
 
 ---
 
