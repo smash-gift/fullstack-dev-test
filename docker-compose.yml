@@ -1,0 +1,235 @@
+# Local stack: Traefik -> 2 stateless API replicas -> Redis + Firebase emulators.
+#   docker compose up -d --build --wait     (needs SEED_DEMO_PASSWORD, 6+ chars, in the local env file)
+#   scripts/smoke-compose.sh                (end-to-end check, see its header)
+#   node scripts/smoke-web.mjs              (host-side check of the published web app, see its header)
+# The web/BFF service is the published service (127.0.0.1:3000, browse http://acme.localhost:3000
+# and http://globex.localhost:3000). It calls the API through http://traefik on the internal network.
+# Published on loopback besides web: the Auth emulator (browser login) and Traefik (see below).
+# The API replicas and Firestore stay on the internal network.
+
+x-api-build: &api-build
+  context: .
+  dockerfile: backend/Dockerfile
+
+# Shared by api, seed and smoke: the emulators only run with a demo- project and a NON-production
+# NODE_ENV (config.ts refuses emulator hosts in production, because the Auth emulator accepts
+# unsigned tokens). The image defaults to production, so this override is deliberate and local only.
+x-emulator-env: &emulator-env
+  NODE_ENV: development
+  FIREBASE_PROJECT_ID: demo-smash
+  FIRESTORE_EMULATOR_HOST: emulators:8080
+  FIREBASE_AUTH_EMULATOR_HOST: emulators:9099
+
+services:
+  redis:
+    # Tags are pinned (not digests) so security rebuilds stay one bump away; digests of the tested
+    # images can be added with `image: name:tag@sha256:...`.
+    image: redis:7.4.2-alpine
+    # Redis holds the suggestion cache, the monthly quota counters and the generation lock.
+    # AOF (everysec) keeps quota counters across a Redis restart. Without AOF a restart wipes
+    # them and every tenant gets its full monthly quota again (cache loss is harmless, quota loss
+    # is not). Cost: at most ~1 s of increments lost on a crash.
+    command: ['redis-server', '--appendonly', 'yes', '--appendfsync', 'everysec']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  emulators:
+    build:
+      context: .
+      dockerfile: docker/emulators.Dockerfile
+    image: smash-emulators:local
+    # The firebase CLI (node) spawns a Java child: a real init reaps it and forwards SIGTERM.
+    init: true
+    # `expose` only documents the ports on the compose network; Firestore (8080) is never published.
+    expose: ['8080', '9099']
+    ports:
+      # Local-only trade-off: the browser SDK signs in directly against the Auth emulator, so 9099
+      # must be reachable from the host. The Auth emulator accepts unsigned tokens, hence loopback
+      # only (not the LAN) and never on a shared machine. Real Firebase has no such endpoint.
+      - '127.0.0.1:9099:9099'
+    # Image HEALTHCHECK covers both ports; restated so a base-image change cannot drop it silently.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "Promise.all(['http://127.0.0.1:8080','http://127.0.0.1:9099'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 1}))).then(()=>process.exit(0),()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot job: plants the demo tenants and users. Idempotent, so re-running `up` is safe.
+  seed:
+    build: *api-build
+    image: smash-api:local
+    command: ['node', 'dist/scripts/seed/main.js']
+    environment:
+      <<: *emulator-env
+      # Interpolated from the user's local env file; never hardcoded. Empty makes the seed exit 1
+      # naming SEED_DEMO_PASSWORD, which in turn keeps the api from starting (clear failure).
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    depends_on:
+      emulators:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build: *api-build
+    image: smash-api:local
+    # Two replicas behind Traefik prove the app is stateless (session, quota, rate limit and cache
+    # all live in Redis/Firebase, not in process memory).
+    deploy:
+      replicas: 2
+    # No `ports:` and no host publishing: only Traefik (and the future BFF) reach the API.
+    expose: ['3001']
+    environment:
+      <<: *emulator-env
+      REDIS_URL: redis://redis:6379
+      # Trust X-Forwarded-For only from the compose network's fixed subnet (Traefik and the BFF
+      # live there). Not all private ranges: Docker Desktop's host gateway is private too. A client
+      # anywhere else cannot spoof its IP to dodge the per-IP rate limit.
+      TRUST_PROXY: ${COMPOSE_SUBNET:-172.28.0.0/16}
+      # Pass-through only: unset or empty means "no LLM", and the API serves the tenant fallback.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      # Explicit so stop_grace_period below cannot drift from them unnoticed.
+      SHUTDOWN_DRAIN_MS: '3000'
+      SHUTDOWN_TIMEOUT_MS: '5000'
+    # Drain (3 s) + close (11 s) + 1 s margin = 15 s, so docker never SIGKILLs a replica that is
+    # still finishing its graceful shutdown.
+    stop_grace_period: 15s
+    depends_on:
+      redis:
+        condition: service_healthy
+      emulators:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.api.rule: PathPrefix(`/`)
+      traefik.http.routers.api.entrypoints: web
+      traefik.http.services.api.loadbalancer.server.port: '3001'
+      # Readiness (not liveness): a draining replica answers 503 and leaves rotation within 2 s,
+      # which is why SHUTDOWN_DRAIN_MS (3 s) must stay above this interval.
+      traefik.http.services.api.loadbalancer.healthcheck.path: /health/ready
+      traefik.http.services.api.loadbalancer.healthcheck.interval: 2s
+      traefik.http.services.api.loadbalancer.healthcheck.timeout: 1s
+      # No retry middleware on purpose: a retried POST /v1/suggestions could reach the other
+      # replica after the first one already received it (double generation, double quota).
+      # Failover relies on readiness 503 + drain + these health checks instead.
+    restart: unless-stopped
+
+  traefik:
+    image: traefik:v3.6.25
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      # The BFF sets X-Forwarded-Host (the browser's host, e.g. acme.localhost) and
+      # X-Forwarded-For. Traefik drops those headers from untrusted peers and overwrites them with
+      # its own view, which would make the API see tenant "traefik" and answer 403 to every
+      # protected request. Trusting only the compose subnet keeps them intact.
+      - --entrypoints.web.forwardedheaders.trustedips=${COMPOSE_SUBNET:-172.28.0.0/16}
+      # The use case has a 10 s request budget: a body must be read and a response written within
+      # a little more than that, and a backend must start answering within 12 s.
+      - --entrypoints.web.transport.respondingtimeouts.readtimeout=12s
+      - --entrypoints.web.transport.respondingtimeouts.writetimeout=15s
+      - --entrypoints.web.transport.respondingtimeouts.idletimeout=60s
+      - --serverstransport.forwardingtimeouts.dialtimeout=3s
+      - --serverstransport.forwardingtimeouts.responseheadertimeout=12s
+      - --ping=true
+      - --accesslog=false
+      - --log.level=INFO
+    ports:
+      # Loopback only, one port. 8088 avoids clashing with the web app on 3000. Not needed by web
+      # (it uses the internal network); kept as a debugging aid. Review item from 9.2: on Docker
+      # Desktop host traffic arrives from the network gateway, which is inside trustedips, so a
+      # local process could spoof X-Forwarded-Host through this port. Acceptable for a local demo.
+      - '127.0.0.1:${TRAEFIK_PORT:-8088}:80'
+    volumes:
+      # Read-only, but the Docker socket is still root-equivalent on the host. Acceptable for a
+      # local stack; production would use a socket proxy or a file provider.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ['CMD', 'traefik', 'healthcheck', '--ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Next.js BFF + UI. The only service meant for browsers.
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      args:
+        # Inlined at build time (NEXT_PUBLIC_). Fake key: the Auth emulator accepts any.
+        NEXT_PUBLIC_FIREBASE_API_KEY: fake-api-key-for-emulator
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-smash
+        # 127.0.0.1 (not localhost, which may resolve to ::1) because that is the published
+        # loopback address; the CSP connect-src gets exactly this origin.
+        NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:9099
+        # Why an explicit opt-in: the image is a production build (NODE_ENV=production, which gives
+        # the __Host- Secure cookie), and production normally refuses the emulator in the client
+        # and the CSP. This flag is the one deliberate, local-only exception, off by default.
+        NEXT_PUBLIC_ALLOW_AUTH_EMULATOR: 'true'
+    image: smash-web:local
+    environment:
+      API_URL: http://traefik:80
+      # The browser talks straight to Next.js, so X-Forwarded-* are client-controlled: trust none.
+      TRUSTED_PROXY_HOPS: '0'
+      # COOKIE_SECURE unset on purpose: production means __Host-session + Secure. Browsers treat
+      # http://*.localhost as a secure context, so the cookie works on acme.localhost:3000.
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      traefik:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/',{headers:{host:'acme.localhost'}}).then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      start_period: 15s
+      retries: 10
+    restart: unless-stopped
+
+  # Plays the BFF for scripts/smoke-compose.sh: runs inside the compose network, the only place
+  # the Auth emulator is reachable. Never started by `up` (profile), only by `run`.
+  smoke:
+    profiles: ['tools']
+    build: *api-build
+    image: smash-api:local
+    entrypoint: ['node', '/scripts/smoke-client.mjs']
+    environment:
+      <<: *emulator-env
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      GATEWAY_URL: http://traefik:80
+    volumes:
+      - ./scripts:/scripts:ro
+
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed so trustedIPs/TRUST_PROXY can name exactly this network. Override with
+        # COMPOSE_SUBNET when it clashes (the smoke test uses another one to coexist with dev).
+        - subnet: ${COMPOSE_SUBNET:-172.28.0.0/16}
+
+volumes:
+  redis-data:

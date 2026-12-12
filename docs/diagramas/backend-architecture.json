@@ -1,0 +1,617 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Smash backend after S2 to S6 (hexagon per module)",
+    "output": "docs/diagramas/backend-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/carlosbandelli/technical-test-full-stack-developer-ai-first.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "c224fd63ea764a8487ee6863ca86250fe6371fde"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "cellW": 176,
+    "cellH": 64,
+    "gapX": 84,
+    "gapY": 72,
+    "cols": 6
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "BFF / client",
+      "sublabel": "HTTP (BFF lands in S9)",
+      "row": 0,
+      "col": 0,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "health",
+      "type": "backend",
+      "label": "health-routes",
+      "sublabel": "GET /health/live",
+      "sources": [
+        {
+          "path": "backend/src/modules/health/adapters/in/http/health-routes.ts",
+          "line": 9,
+          "end_line": 10
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "routes",
+      "type": "backend",
+      "label": "suggestions-routes",
+      "sublabel": "POST /v1/suggestions",
+      "tag": "not wired yet (6.6)",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/in/http/suggestions-routes.ts",
+          "line": 20,
+          "end_line": 58
+        }
+      ],
+      "row": 0,
+      "col": 2,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "usecase",
+      "type": "backend",
+      "label": "SuggestMessages",
+      "sublabel": "cache, quota, model, fallback",
+      "tag": "single-flight per replica",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/application/suggest-messages.ts",
+          "line": 76,
+          "end_line": 160
+        }
+      ],
+      "row": 0,
+      "col": 3,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "label": "Domain VOs",
+      "sublabel": "Occasion, Relationship, Locale",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/domain/occasion.ts",
+          "line": 20,
+          "end_line": 42
+        },
+        {
+          "path": "backend/src/modules/suggestions/domain/suggestion-set.ts",
+          "line": 1,
+          "end_line": 47
+        }
+      ],
+      "row": 1,
+      "col": 2,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "kernel",
+      "type": "backend",
+      "label": "shared/kernel",
+      "sublabel": "TenantId, TenantContext",
+      "sources": [
+        {
+          "path": "backend/src/modules/shared/kernel/tenant-id.ts",
+          "line": 10,
+          "end_line": 30
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "backend",
+      "label": "GeminiMessageGenerator",
+      "sublabel": "cockatiel · prompt v2",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/gemini/gemini-message-generator.ts",
+          "line": 263,
+          "end_line": 391
+        },
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/llm/prompt-builder.ts",
+          "line": 92,
+          "end_line": 116
+        }
+      ],
+      "row": 0,
+      "col": 4,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis adapters",
+      "sublabel": "cache · quota · lock (fail-open)",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/redis/redis-suggestion-cache.ts",
+          "line": 1
+        },
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/redis/redis-usage-quota.ts",
+          "line": 1
+        },
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/redis/redis-generation-lock.ts",
+          "line": 1
+        }
+      ],
+      "row": 1,
+      "col": 4,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "history",
+      "type": "backend",
+      "label": "History repository",
+      "sublabel": "Firestore · create() · 2 s",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/firestore/firestore-suggestion-history-repository.ts",
+          "line": 1
+        }
+      ],
+      "row": 2,
+      "col": 4,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "tenantfb",
+      "type": "backend",
+      "label": "TenantFallbackProvider",
+      "sublabel": "tenant templates first Â· 1 s deadline",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/firestore/tenant-fallback-provider.ts",
+          "line": 19,
+          "end_line": 90
+        }
+      ],
+      "row": 1,
+      "col": 3,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "defaultfb",
+      "type": "backend",
+      "label": "DefaultFallbackProvider",
+      "sublabel": "code templates Â· occasion Ã— locale",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/default-fallback/default-fallback-provider.ts",
+          "line": 13,
+          "end_line": 38
+        }
+      ],
+      "row": 2,
+      "col": 2,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "FirestoreTemplateStore",
+      "sublabel": "read by deterministic id",
+      "sources": [
+        {
+          "path": "backend/src/modules/suggestions/adapters/out/firestore/firestore-template-store.ts",
+          "line": 9,
+          "end_line": 25
+        }
+      ],
+      "row": 2,
+      "col": 3,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "scoped",
+      "type": "security",
+      "label": "TenantScopedRepository",
+      "sublabel": "only raw Firestore access",
+      "tag": "lint-enforced",
+      "sources": [
+        {
+          "path": "backend/src/modules/shared/platform/firestore/tenant-scoped-repository.ts",
+          "line": 24,
+          "end_line": 63
+        }
+      ],
+      "row": 3,
+      "col": 3,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "seed",
+      "type": "external",
+      "label": "Seed script",
+      "sublabel": "npm run seed Â· emulator only",
+      "sources": [
+        {
+          "path": "backend/src/scripts/seed/run-seed.ts",
+          "line": 16,
+          "end_line": 25
+        },
+        {
+          "path": "backend/src/scripts/seed/tenant-seed-repository.ts",
+          "line": 18,
+          "end_line": 50
+        }
+      ],
+      "row": 3,
+      "col": 0,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "firestore",
+      "type": "database",
+      "label": "Firestore emulator",
+      "sublabel": "tenants/{id}/fallbackTemplates",
+      "sources": [
+        {
+          "path": "firebase.json",
+          "line": 1
+        }
+      ],
+      "row": 4,
+      "col": 3,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Auth emulator",
+      "sublabel": "demo users Â· tenantId claim",
+      "sources": [
+        {
+          "path": "backend/src/scripts/seed/demo-user-seeder.ts",
+          "line": 34,
+          "end_line": 56
+        }
+      ],
+      "row": 4,
+      "col": 1,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "authplugin",
+      "type": "security",
+      "label": "auth-plugin",
+      "sublabel": "onRequest · host must match claim",
+      "sources": [
+        {
+          "path": "backend/src/modules/identity/adapters/in/http/auth-plugin.ts",
+          "line": 51,
+          "end_line": 78
+        }
+      ],
+      "row": 0,
+      "col": 1,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "authreq",
+      "type": "backend",
+      "label": "AuthenticateRequest",
+      "sublabel": "session cookie to TenantContext",
+      "sources": [
+        {
+          "path": "backend/src/modules/identity/application/authenticate-request.ts",
+          "line": 1,
+          "end_line": 77
+        }
+      ],
+      "row": 1,
+      "col": 1,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "gettenant",
+      "type": "backend",
+      "label": "GetTenant",
+      "sublabel": "tenancy use case",
+      "sources": [
+        {
+          "path": "backend/src/modules/tenancy/application/get-tenant.ts",
+          "line": 12,
+          "end_line": 20
+        }
+      ],
+      "row": 2,
+      "col": 1,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "tenantrepo",
+      "type": "backend",
+      "label": "FirestoreTenantRepository",
+      "sublabel": "configVersion derived",
+      "sources": [
+        {
+          "path": "backend/src/modules/tenancy/adapters/out/firestore/firestore-tenant-repository.ts",
+          "line": 12,
+          "end_line": 36
+        }
+      ],
+      "row": 3,
+      "col": 1,
+      "size": [
+        172,
+        64
+      ]
+    },
+    {
+      "id": "geminiapi",
+      "type": "cloud",
+      "label": "Gemini API",
+      "sublabel": "Flash · no SDK retries",
+      "row": 0,
+      "col": 5,
+      "size": [
+        172,
+        64
+      ],
+      "sources": [
+        {
+          "path": "backend/src/composition/message-generator-factory.ts",
+          "line": 40,
+          "end_line": 67
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Firebase emulators (demo-smash)",
+      "wraps": [
+        "firestore",
+        "auth"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-health",
+      "from": "client",
+      "to": "health",
+      "label": "GET"
+    },
+    {
+      "id": "routes-usecase",
+      "from": "routes",
+      "to": "usecase",
+      "label": "execute",
+      "variant": "emphasis"
+    },
+    {
+      "id": "usecase-domain",
+      "from": "usecase",
+      "to": "domain",
+      "label": "VOs"
+    },
+    {
+      "id": "usecase-gemini",
+      "from": "usecase",
+      "to": "gemini",
+      "label": "generate"
+    },
+    {
+      "id": "usecase-redis",
+      "from": "usecase",
+      "to": "redis",
+      "label": "cache Â· quota"
+    },
+    {
+      "id": "usecase-history",
+      "from": "usecase",
+      "to": "history",
+      "label": "save"
+    },
+    {
+      "id": "usecase-fallback",
+      "from": "usecase",
+      "to": "tenantfb",
+      "label": "fallbackFor"
+    },
+    {
+      "id": "tenantfb-store",
+      "from": "tenantfb",
+      "to": "store",
+      "label": "find"
+    },
+    {
+      "id": "tenantfb-default",
+      "from": "tenantfb",
+      "to": "defaultfb",
+      "label": "miss / invalid / error"
+    },
+    {
+      "id": "store-scoped",
+      "from": "store",
+      "to": "scoped",
+      "label": "extends"
+    },
+    {
+      "id": "scoped-firestore",
+      "from": "scoped",
+      "to": "firestore",
+      "label": "Admin SDK",
+      "variant": "security"
+    },
+    {
+      "id": "seed-firestore",
+      "from": "seed",
+      "to": "firestore",
+      "label": "tenants + templates"
+    },
+    {
+      "id": "seed-auth",
+      "from": "seed",
+      "to": "auth",
+      "label": "users + claims"
+    },
+    {
+      "id": "client-auth",
+      "from": "client",
+      "to": "authplugin",
+      "label": "Bearer cookie",
+      "variant": "emphasis"
+    },
+    {
+      "id": "auth-routes",
+      "from": "authplugin",
+      "to": "routes",
+      "label": "TenantContext",
+      "variant": "emphasis"
+    },
+    {
+      "id": "auth-authreq",
+      "from": "authplugin",
+      "to": "authreq",
+      "label": "execute"
+    },
+    {
+      "id": "authreq-gettenant",
+      "from": "authreq",
+      "to": "gettenant",
+      "label": "tenant"
+    },
+    {
+      "id": "gettenant-repo",
+      "from": "gettenant",
+      "to": "tenantrepo",
+      "label": "findById"
+    },
+    {
+      "id": "repo-scoped",
+      "from": "tenantrepo",
+      "to": "scoped",
+      "label": "extends"
+    },
+    {
+      "id": "authreq-authemu",
+      "from": "authreq",
+      "to": "auth",
+      "label": "verify cookie",
+      "variant": "security"
+    },
+    {
+      "id": "gemini-api",
+      "from": "gemini",
+      "to": "geminiapi",
+      "label": "generateContent",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Built (S2 to S6)",
+      "items": [
+        "Session auth bound to the tenant claim",
+        "cockatiel resilience around Gemini",
+        "Redis cache, quota, rate limit and lock",
+        "History and metric logs",
+        "Fallback: tenant templates, then code"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Pending (dashed)",
+      "items": [
+        "Docker + Traefik, 2 replicas (S7)",
+        "Web BFF and UI (S9)",
+        "Feedback (S11)",
+        "CI/CD (S12)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Isolation",
+      "items": [
+        "Admin SDK bypasses Security Rules",
+        "All paths built under tenants/{tenantId}",
+        "Raw Firestore API forbidden by lint elsewhere"
+      ]
+    }
+  ]
+}

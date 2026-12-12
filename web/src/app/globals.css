@@ -1,0 +1,135 @@
+/* Plain CSS, no UI library. Mobile first: the single column below fits 375 px without scrolling. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+.page {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.form,
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.form {
+  gap: 1rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  min-height: 2.75rem; /* comfortable touch target */
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid #595959;
+  border-radius: 0.375rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: #0b57d0;
+  border: 0;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+/* aria-disabled (not :disabled) so a focused button keeps focus while a request is in flight. */
+button[aria-disabled='true'] {
+  background: #595959;
+  cursor: not-allowed;
+}
+
+input[aria-invalid='true'] {
+  border-color: #b00020;
+  border-width: 2px;
+}
+
+.hint {
+  margin: 0;
+  color: #404040;
+}
+
+.status {
+  min-height: 1.5rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Never remove the focus ring: keyboard users depend on it. */
+:focus-visible {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+.error {
+  min-height: 1.5rem; /* reserved so the layout does not jump when the message appears */
+  color: #b00020;
+}
+
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid #595959;
+  border-radius: 0.375rem;
+  background: #fff;
+}
+
+/* A gap between stacked sections; the form and results share one column at every width. */
+.page > * + * {
+  margin-top: 1.5rem;
+}
+
+.suggestions {
+  display: grid;
+  gap: 1rem;
+  padding-left: 1.5rem;
+}
+
+.suggestions li {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Long unbroken strings (URLs, German compounds) must wrap instead of forcing horizontal scroll at 375 px. */
+.suggestion-text,
+.notice {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  padding: 0.75rem;
+  background: #fff4d6;
+  border: 1px solid #7a5b00;
+  border-radius: 0.375rem;
+}

@@ -1,0 +1,28 @@
+# Build context is the repo root (npm workspaces + one lockfile), so keep it lean and secret-free.
+**/node_modules
+**/dist
+**/.next
+web/.next
+**/coverage
+/out
+.git
+.cartographer
+.codegraph
+.archify
+.code-review-graph
+.claude
+docs
+# web tests need vitest's jest-dom typings (vitest.setup.ts, not in the image) and `next build`
+# type-checks everything under src, so tests stay out of the web build context.
+web/src/**/*.test.ts
+web/src/**/*.test.tsx
+**/*.log
+**/*.tsbuildinfo
+# Secrets: never enter an image layer, even by accident
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+emulator-data

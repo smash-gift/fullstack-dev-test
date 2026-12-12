@@ -1,0 +1,50 @@
+{
+  "name": "smash-gift-suggestions",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck --workspaces",
+    "test": "npm run test:unit",
+    "test:unit": "vitest run --project unit --project unit-web",
+    "depcruise": "npm run depcruise:backend && npm run depcruise:web",
+    "depcruise:backend": "depcruise backend/src --config .dependency-cruiser.cjs --ts-config backend/tsconfig.json",
+    "depcruise:web": "depcruise web/src --config .dependency-cruiser.cjs --ts-config web/tsconfig.json",
+    "seed": "npm run seed --workspace backend",
+    "test:integration": "firebase emulators:exec --only firestore,auth --project demo-smash \"vitest run --project integration\"",
+    "check": "npm run lint && npm run typecheck && npm test && npm run depcruise && npm run format:check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "secrets:scan": "gitleaks git --redact --config .gitleaks.toml . && gitleaks dir --redact --config .gitleaks.toml ."
+  },
+  "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+    "@eslint/js": "^9.39.5",
+    "@firebase/rules-unit-testing": "6.0.0",
+    "@testcontainers/redis": "12.2.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-react": "6.3.1",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1",
+    "eslint-config-prettier": "^10.2.0",
+    "firebase": "13.5.0",
+    "firebase-tools": "15.39.0",
+    "jsdom": "31.2.0",
+    "prettier": "^3.10.2",
+    "testcontainers": "12.2.2",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@smash/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../.env src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "seed": "tsx --env-file-if-exists=../.env src/scripts/seed/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/helmet": "13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
+    "@google/genai": "3.9.0",
+    "cockatiel": "4.0.0",
+    "fastify": "^5.12.8",
+    "firebase-admin": "14.6.0",
+    "ioredis": "6.1.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
