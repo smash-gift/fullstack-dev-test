@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  // Two typecheck levels: this root project only covers config files (vitest.config.ts, tools/architecture.test.ts, firebase/ rules tests);
+  // each workspace typechecks its own src/ (see the root `typecheck` script).
+  "compilerOptions": { "types": ["node"] },
+  "include": [
+    "vitest.config.ts",
+    "tools/architecture.test.ts",
+    "tools/tenant-isolation-lint.test.ts",
+    "tools/suggestions-lists-drift.test.ts",
+    "firebase/**/*.ts"
+  ]
+}

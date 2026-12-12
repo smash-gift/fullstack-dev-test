@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.code-review-graph
+.codegraph
+.claude
+docs
+Plans.md
+CLAUDE.md
+package-lock.json
+tools/board-map.json

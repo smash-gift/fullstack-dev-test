@@ -1,0 +1,65 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+# Private keys and Firebase/GCP service-account credentials: a leak here is full project access
+*.key
+*service-account*.json
+# Firebase console's default download name, plus gcloud ADC and the camelCase variant
+*firebase-adminsdk*.json
+serviceAccount*.json
+application_default_credentials.json
+# Emulator exports can contain seeded users and passwords
+emulator-data/
+# Emulator debug logs can echo tokens and request payloads
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.mcp.json
+.claude/settings.local.json
+.claude/state/
+.claude/sessions/
+.claude/memory/
+CLAUDE.local.md
+
+# Índices locais das ferramentas de mapa
+.code-review-graph/
+.cartographer/
+.archify/
+docs/diagramas/*.finalize*.json
+docs/diagramas/*.delivery.json
+docs/diagramas/.review-*/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# CodeGraph (índice local)
+.codegraph/
+
+# Catch-all for emulator debug logs; .firebase/ is the Firebase CLI cache (emulator exports go to emulator-data/, ignored above)
+*-debug.log
+.firebase/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo

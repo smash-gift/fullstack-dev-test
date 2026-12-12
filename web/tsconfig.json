@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // The Next.js app: DOM lib for components, Node types for server code (proxy, config, BFF).
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // Next compiles JSX itself (SWC); tsc only type-checks it. Next 16 forces react-jsx.
+    "jsx": "react-jsx",
+    "incremental": true,
+    "tsBuildInfoFile": ".next/cache/tsconfig.tsbuildinfo",
+    "types": ["node"],
+    "plugins": [{ "name": "next" }]
+  },
+  "include": ["next-env.d.ts", "src", "next.config.ts", "vitest.setup.ts", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

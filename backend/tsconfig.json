@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // The backend runs as native Node ESM, so NodeNext makes tsc enforce the same rules as the
+    // runtime (e.g. explicit .js extensions on relative imports) instead of Bundler's leniency.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // Node globals (process.env, etc.) are needed once Fastify arrives in task 1.3.
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

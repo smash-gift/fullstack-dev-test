@@ -1,0 +1,39 @@
+# Gitleaks configuration (secret scanning).
+#
+# Requires gitleaks >= 8.19 on PATH; run from the repo root:
+#   npm run secrets:scan
+# which executes (always --redact so findings never print the secret):
+#   gitleaks git --redact --config .gitleaks.toml .   (full git history)
+#   gitleaks dir --redact --config .gitleaks.toml .   (working tree, incl. untracked files)
+# Without a local binary, use the pinned official Docker image (needs the Docker daemon):
+#   docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --config /repo/.gitleaks.toml /repo
+#   docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 dir --redact --config /repo/.gitleaks.toml /repo
+# Not part of `npm run check` because contributors may not have the binary/Docker;
+# CI (task 12.1) runs the gitleaks action instead.
+
+title = "smash gitleaks config"
+
+[extend]
+# Keep every upstream rule (Google/Gemini API keys, private keys, generic tokens, ...).
+# The upstream default global allowlist also skips package-lock.json and node_modules, so they
+# need no entry here.
+useDefault = true
+
+[[allowlists]]
+description = "Local, git-ignored files"
+# `gitleaks dir` ignores .gitignore, so a developer's real key in .env would fail the scan forever.
+# These files never leave the machine and cannot reach the history, which the `git` mode covers
+# in full. RE2 has no lookahead, so .env.example is simply not listed: it stays scanned by content.
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.local$''',
+  '''(^|/)\.env\.[^/]+\.local$''',
+  '''(^|/)\.env\.(development|production|test)$''',
+  '''^\.mcp\.json$''',
+  '''^\.claude/''',
+  '''^\.codegraph/''',
+  '''^\.code-review-graph/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.next/''',
+  '''(^|/)coverage/''',
+]
