@@ -71,7 +71,8 @@ Firestore runs in the Firebase emulator (`demo-smash` project), one path per ten
 
 Why it was chosen:
 
-- **It is Smash's stack.** Using the database the team already runs says more than bringing a new one.
+- **What it solves in this project:** every request already knows its tenant from the verified Auth claim, and
+  that id becomes the root of every path, so tenant isolation is structural, not a filter someone can forget.
 - **The access pattern is key-value per tenant.** The API reads one tenant's config and templates and appends a
   history entry. There are no joins and no relational reports, so SQL's strengths would go unused.
 - **It fits stateless replicas.** Firestore is serverless and has no connection pool to size. Postgres would need
@@ -81,8 +82,8 @@ Why it was chosen:
   `TenantScopedRepository`, is the only code allowed to touch the raw Firestore API (enforced by a lint rule and
   tests), because the Admin SDK bypasses Security Rules.
 - **Runs locally with no account.** The emulator covers Firestore and Auth, so the test runs from a clean clone.
-- **MongoDB** would give the same document model, but as one more managed service outside Smash's stack and with
-  no gain for this access pattern.
+- **MongoDB** would give the same document model, but with no Auth integration and no
+  emulator in the same suite, and no gain for this access pattern.
 
 Does it scale? Yes: Firestore scales horizontally and is fully managed, as long as two documented limits are
 respected:
