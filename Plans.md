@@ -147,7 +147,7 @@ Each Story below = one phase; each row = one Task issue. Status markers: `cc:TOD
 |---|---|---|---|---|
 | 13.1 | [skip:tdd] archify diagrams in `docs/diagramas/`: architecture, hexagon per module, suggestion and login sequences, Firestore ERD, breaker states | Diagrams validated by archify | 9.4, 7.3 | cc:cut |
 | 13.2 | [skip:tdd] README in English (plan section 13) incl. "How we work (AI-first workflow)"; "How I used AI" left for the author; **architecture as built** (Mermaid diagram: browser → Next.js BFF → Traefik → 2 API replicas → Firestore/Auth emulators, Redis, Gemini; modules/hexagon; login and suggestion flows); **screenshot and GIF of the app working** (login on acme, suggestions, fallback, globex with a different voice, 375 px) captured from the running compose stack into `docs/media/`; link to the GitHub board (https://github.com/users/carlosbandelli/projects/6) (Playwright run from the scratchpad, not a project dependency; GIF assembled with Pillow) | README followed from scratch works, no Firebase account; images render on GitHub | 9.4, 7.3 | cc:done |
-| 13.3 | [skip:tdd] Fork `smash-gift/fullstack-dev-test`, branch `solution/fullstack-test`, open PR — **authorized by the user (2026-12-11, reconfirmed 2026-12-12)** | PR open | 13.2 | cc:TODO |
+| 13.3 | [skip:tdd] Fork `smash-gift/fullstack-dev-test`, branch `solution/fullstack-test`, open PR — **authorized by the user (2026-12-11, reconfirmed 2026-12-12)** | PR open | 13.2 | cc:done |
 
 ## Pre-approval (事前確認)
 
