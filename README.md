@@ -632,8 +632,44 @@ specialist subagents. The section above describes the workflow; this one says wh
 - Web: Next.js 16 (App Router), React 19, the Firebase client SDK, zod, `server-only`.
 - Quality: TypeScript, Vitest, Testing Library, Testcontainers (Redis), `@firebase/rules-unit-testing`,
   dependency-cruiser, ESLint, Prettier, gitleaks.
-- Tooling around the AI: the CodeGraph index for code context, the cartographer map
-  ([docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md)), and Playwright for the media.
+- Infrastructure: Docker Compose, Traefik, Redis, the Firebase emulators (`firebase-tools`).
+
+**AI tools and plugins**
+
+- **Claude Code** (Claude Opus) as the orchestrator, with specialist subagents per task (`typescript-pro`,
+  `backend-developer`, `llm-architect`, `security-engineer`, `docker-expert`, `nextjs-developer`,
+  `test-automator`, `technical-writer`) and reviewers (`critical-adversarial-review`, `code-reviewer`,
+  `security-auditor`, `accessibility-tester`, and a project rules reviewer in `.claude/agents/`).
+- **superpowers**: the brainstorming skill turned the brief into the
+  [design spec](docs/superpowers/specs/2026-12-10-smash-gift-messages-design.md), including the scale
+  discussion (replicas, stateless API, cache, persistence), before any code.
+- **harness**: turned the approved design into the task plan, [Plans.md](Plans.md), with a status marker per task.
+- **CodeGraph**: an MCP code-intelligence index (`.codegraph/`). Before each task it was queried for the source
+  of the symbols to change, their callers and the blast radius, and that context was passed to the subagent.
+- **cartographer**: mapped the codebase into [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md), refreshed when a story
+  closed, so every new task started from an up-to-date map.
+- **archify**: architecture diagram of the backend in [docs/diagramas/](docs/diagramas/) (the README diagrams
+  are Mermaid, so GitHub renders them).
+- **quality-gates** skill (in `.claude/skills/`): every gate must fail under a deliberate defect, which is why
+  the dependency rules have fixtures that must fail and why mutations were used to check the tests.
+- **token-optimizer** and **caveman**: to keep the context and the answers short over a long session.
+- **GitHub CLI** (`gh`) for the board, the fork and the pull request; **Playwright** for the browser check and the
+  README media.
+
+**Agile method: Epic > Story > Task**
+
+The work was run like a small Scrum project on a GitHub Project board
+(https://github.com/users/carlosbandelli/projects/6), columns Todo, In Progress and Done:
+
+- **5 Epics**: E1 Foundation, E2 Backend core, E3 Resilience and infrastructure, E4 Frontend, E5 Delivery.
+- **14 Stories** (S0 to S13), one per phase, for example S3 Tenancy and identity, S5 Gemini adapter, S9 Frontend.
+- **50 Tasks** as GitHub sub-issues with labels, each with its own acceptance criteria and dependencies in
+  [Plans.md](Plans.md).
+- A written **Definition of Done** for every task: test first and seen failing, lint, typecheck and tests green,
+  independent review, commit and push, card moved to Done. Stories and Epics move on their own when their tasks do
+  (`tools/board.py` keeps the board and `Plans.md` in sync).
+- One task at a time, one specialist per task. Tasks cut from scope are closed as "not planned" and marked
+  `cc:cut` in `Plans.md`, so the board shows what was not done and why.
 
 **Where the AI needed correction**
 
