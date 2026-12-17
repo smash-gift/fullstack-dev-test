@@ -7,6 +7,7 @@ import {
   relationshipLabel,
   type ParsedInput,
 } from "./catalog";
+import { normalizeCachePart, readSuggestionCache, suggestionCacheKey, writeSuggestionCache } from "./cache";
 import { fallbackSuggestions, MAX_MESSAGE_LENGTH } from "./fallback";
 
 export class InputError extends Error {
@@ -30,9 +31,9 @@ export function parseInput(raw: unknown): ParsedInput {
     throw new InputError("Invalid occasion, relationship, or language.");
   }
   const data = raw as Record<string, unknown>;
-  const occasion = data.occasion;
-  const relationship = data.relationship;
-  const language = data.language;
+  const occasion = typeof data.occasion === "string" ? normalizeCachePart(data.occasion) : data.occasion;
+  const relationship = typeof data.relationship === "string" ? normalizeCachePart(data.relationship) : data.relationship;
+  const language = typeof data.language === "string" ? normalizeCachePart(data.language) : data.language;
   if (!isOccasion(occasion) || !isRelationship(relationship) || !isLanguage(language)) {
     throw new InputError("Invalid occasion, relationship, or language.");
   }
@@ -66,10 +67,14 @@ export async function suggestMessages(
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<SuggestResult> {
   const input = parseInput(raw);
+  const key = suggestionCacheKey(input);
+  const cached = readSuggestionCache(key);
+  if (cached) return { suggestions: cached, source: "llm" };
   try {
     const messages = await withTimeout(input, callLlm, timeoutMs);
     const suggestions = takeThree(messages);
     if (!suggestions) return { suggestions: fallbackSuggestions(input), source: "fallback" };
+    writeSuggestionCache(key, suggestions);
     return { suggestions, source: "llm" };
   } catch (error) {
     console.error("suggestMessages fallback", describeFailure(error));

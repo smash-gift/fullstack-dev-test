@@ -52,13 +52,15 @@ browser (Next.js)
         |  httpsCallable, no API key
         v
 Cloud Function suggestMessages
-        |  GEMINI_API_KEY stays here
+        |  memory cache: occasion + relationship + language, 1 hour, max 100
+        +-- hit (LLM lines only) --> { suggestions, source: "llm" }
+        |  miss, GEMINI_API_KEY stays here
         v
 Gemini 3.5 Flash-Lite
         |
-        +-- 3 valid lines (<= 200 chars) --> { suggestions, source: "llm" }
+        +-- 3 valid lines (<= 200 chars) --> cache, then { suggestions, source: "llm" }
         +-- timeout 8s, HTTP error, or fewer than 3 valid lines
-              --> 3 fixed lines, source: "fallback"
+              --> 3 fixed lines, source: "fallback" (not cached)
 ```
 
 Signed-in users write to Firestore collection `messages`: `{ uid, text, occasion, relationship, createdAt }`. Rules allow each user to read, create, and delete only their own documents. Updates are rejected. Editing happens in the textarea before the save.
@@ -79,13 +81,13 @@ UI, the callable client, and screen state live in `web/src/components`, `web/src
 - Occasions and relationships are fixed lists (birthday through thank-you, friend through colleague). The acceptance pair is birthday + friend.
 - The 200 character limit is enforced in the model prompt, the fallback check, the textarea, and the Firestore rules.
 - The person can edit a suggestion before saving it, and can delete a saved message.
-- No cache and no rate limit. A 429 from the free tier falls through to the template.
+- Repeated requests for the same occasion, relationship, and language reuse an in-memory cache for one hour, capped at 100 entries. The key is those three fields, lowercased and trimmed. Only a real model reply is stored. A fallback is never stored, so the next request tries Gemini again. Each running instance keeps its own map, and the map is empty after a restart or a cold start. There is still no rate limit. A 429 from the free tier falls through to the template and is not cached.
 - The page talks to the function directly. A Next.js route was not added, because that would be a second server hop and the Firebase callable already keeps the key off the browser.
 
 ## How I would do this in production
 
 - Create a real Firebase project, enable Google sign-in, deploy the function, the rules, and the indexes, and store `GEMINI_API_KEY` in Secret Manager. The emulator login is a fake account picker. Real Google sign-in needs the OAuth client from the Firebase console.
-- Cache identical prompts for a short TTL, keyed by a hash of occasion, relationship, and language. Skip the cache for fallback rows. A refresh control can bypass it when the lines should vary.
+- Replace the in-memory map with Firestore or Redis so every instance shares one cache and a restart does not wipe it. Keep a short TTL and skip fallback rows. A refresh control can bypass the cache when the lines should vary.
 - Rate-limit the callable per signed-in user and per IP, and return the same fallback (or a clear limit message) when the limit is hit. The free Gemini tier is already rate-limited.
 - Keep the three languages as a small dictionary. More locales would move into message catalogs. The original spec left i18n out of scope. The product decision was to ship Portuguese, English, and Spanish for the page and for the generated lines.
 - Payments stay out. A paid tier would gate saves or longer lines behind Firebase Auth custom claims, not in this page.

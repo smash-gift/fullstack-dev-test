@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearSuggestionCache } from "./cache";
 import { LANGUAGE_IDS, OCCASION_IDS, RELATIONSHIP_IDS, type ParsedInput } from "./catalog";
 import { fallbackSuggestions, MAX_MESSAGE_LENGTH } from "./fallback";
 import { callGemini, LlmHttpError, parseModelText } from "./gemini";
@@ -11,6 +12,7 @@ const birthdayFriend: ParsedInput = {
 };
 
 beforeEach(() => {
+  clearSuggestionCache();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

@@ -19,7 +19,7 @@ Backend
 - [x] Fallback when the LLM fails (8s timeout, HTTP errors incl. 429/5xx, missing key, fewer than 3 valid lines)
 - [x] Invalid input rejected with HttpsError `invalid-argument`
 - [ ] Rate limit (optional) — not implemented; README explains production plan
-- [ ] Cost and cache notes in the README (no cache yet)
+- [x] In-memory suggestion cache (TTL 1 hour, max 100, LLM rows only) and cost/cache notes in the README
 
 Frontend
 - [x] Next.js App Router page in `web/`, inputs for occasion and relationship, suggestions displayed
@@ -32,7 +32,7 @@ Frontend
 Docs and tests
 - [x] README: how to run, architecture (ASCII diagram), decisions, failure handling, cost/cache, AI usage
 - [ ] README: Mermaid diagram (currently ASCII only)
-- [x] Vitest backend tests incl. fallback path (11 tests)
+- [x] Vitest backend tests incl. fallback path and suggestion cache (14 tests)
 - [ ] Frontend tests (Vitest + Testing Library or Playwright) — optional, not present
 - [ ] Push + PR — only when Karen asks
 
@@ -45,6 +45,7 @@ Extras (optional): Auth emulator Google sign-in [x], Firestore saved messages + 
 | Backend as Firebase Function `suggestMessages` (onCall, v2) | Separate service from Next.js; the key never reaches the browser; callable SDK handles the protocol. |
 | Gemini 3.5 Flash-Lite via REST `fetch` | Free tier, low latency; no extra SDK dependency. |
 | Static fallback, never mixed with model text | Client always gets a usable result; `source` stays honest ("llm" or "fallback"). |
+| In-memory cache, 1 hour, max 100, LLM only | Avoids repeat Gemini calls for the same occasion, relationship, and language. No new library. Fallback is never stored. Each instance has its own map, dropped on restart. Production would use Firestore or Redis. |
 | 8s timeout via `AbortSignal.timeout` + timer | Fail fast instead of hanging the UI. |
 | Fixed id lists for occasions, relationships, languages | Input validation is a whitelist; Firestore rules reuse the same ids. |
 | Extra request field `language` (`pt` / `en` / `es`) | Product choice: suggestions in Portuguese, English or Spanish. |
@@ -71,7 +72,8 @@ Extras (optional): Auth emulator Google sign-in [x], Firestore saved messages + 
 │   ├── .secret.local      # local secret, gitignored
 │   ├── src/
 │   │   ├── index.ts       # onCall suggestMessages, error mapping
-│   │   ├── suggest.ts     # validation, prompt, timeout, fallback logic
+│   │   ├── suggest.ts     # validation, prompt, timeout, cache, fallback logic
+│   │   ├── cache.ts       # in-memory suggestion cache (TTL 1h, max 100)
 │   │   ├── gemini.ts      # Gemini REST client and response parsing
 │   │   ├── fallback.ts    # fixed template messages
 │   │   ├── catalog.ts     # occasion/relationship/language ids and labels
@@ -135,7 +137,7 @@ Web: `npm --prefix web run lint`, `npm --prefix web run build`.
 
 Done
 - `functions/` implemented: callable, validation, Gemini client, timeout, fallback, local secret loader.
-- Vitest: 11 tests passing (fallback on timeout/429/5xx, invalid input, env loader, model parsing).
+- Vitest: 14 tests passing (fallback on timeout/429/5xx, invalid input, env loader, model parsing, cache hit, TTL expiry, fallback not stored).
 - Functions `tsc` build passes.
 - `web/` implemented: suggester page, shadcn components, Firebase client, callable client, Auth + saved messages hooks, i18n. Web lint and `tsc --noEmit` pass.
 - Firestore rules and emulator config present.
@@ -146,7 +148,7 @@ Done
 Todo
 - Add a Mermaid diagram to the README (optional ASCII stays).
 - Manually verify the end-to-end flow (Aniversário + Amigo) and the mobile layout.
-- Optional: cache, rate limit, frontend tests.
+- Optional: rate limit, frontend tests.
 - Align docs if `language` in the request should be mentioned against the original contract.
 - Push and open the PR — only when Karen asks.
 
@@ -154,3 +156,4 @@ Todo
 
 - **2026-12-16** — Created `BRAIN.md` and `AGENTS.md`. Added `.env*.local` to the root `.gitignore`. No commits made (Karen: "nao faça commit").
 - **2026-12-16** — Recorded that the secret is loaded from `functions/.secret.local` by `functions/src/env.ts` rather than `defineSecret`.
+- **2026-12-16** — Added an in-memory suggestion cache in `functions/src/cache.ts`: key is occasion + relationship + language (trimmed, lowercased), TTL 1 hour, max 100, LLM replies only. Fallback is not stored. The API response shape is unchanged. Production note in the README: Firestore or Redis, because this map is per instance and dies on restart.
