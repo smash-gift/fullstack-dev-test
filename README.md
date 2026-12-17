@@ -1,3 +1,101 @@
+# Smash Mensagens
+
+A page that suggests three short gift-card messages. The browser never sees the Gemini key. Only the Cloud Function calls the model. If Gemini fails, the function returns three fixed lines and the page says they came from a template.
+
+## How to run
+
+Requirements: Node.js 20.
+
+From this folder:
+
+```bash
+npm install
+npm --prefix functions install
+npm --prefix web install
+```
+
+`web/node_modules` is already installed in this workspace. The other two installs add the function tests and the Firebase emulators.
+
+Optional. Put `GEMINI_API_KEY` in `functions/.secret.local` (or `functions/.env`, copied from `functions/.env.example`). The key comes from [Google AI Studio](https://aistudio.google.com). These files stay out of git. Without a key the page still returns three template lines (`source: "fallback"`). The model is `gemini-3.5-flash-lite`, which Google lists as free of charge on the no-billing tier. Restart the emulators after changing the key.
+
+Two terminals:
+
+```bash
+npm run emulators
+npm run dev
+```
+
+Open http://localhost:3000. The emulators use the demo project id `demo-smash-messages`. Nothing is created in the Firebase console, and the "not authenticated" CLI warning can be ignored. The Firestore emulator needs a JDK. This setup runs on the JDK already installed here. firebase-tools 15 will ask for JDK 21.
+
+- Auth emulator: http://127.0.0.1:9099
+- Functions emulator: http://127.0.0.1:5001
+- Firestore emulator: http://127.0.0.1:8080
+- Emulator UI: http://127.0.0.1:4000
+
+The web app calls the callable `suggestMessages` in `us-central1` through the Firebase client SDK. Set `NEXT_PUBLIC_USE_EMULATORS=false` only when you point the app at a real project. Hosts can be overridden with `NEXT_PUBLIC_AUTH_EMULATOR_URL`, `NEXT_PUBLIC_FIRESTORE_EMULATOR_URL`, and `NEXT_PUBLIC_FUNCTIONS_EMULATOR_URL`.
+
+Sign-in uses the Auth emulator, not a real Google account. Click "Entrar com Google", allow the popup, and add a test email on the emulator page.
+
+Tests:
+
+```bash
+npm test
+```
+
+The acceptance check is Aniversário + Amigo(a), which are the default values on the form.
+
+## Architecture
+
+```
+browser (Next.js)
+  occasion, relationship, message language
+        |  httpsCallable, no API key
+        v
+Cloud Function suggestMessages
+        |  GEMINI_API_KEY stays here
+        v
+Gemini 3.5 Flash-Lite
+        |
+        +-- 3 valid lines (<= 200 chars) --> { suggestions, source: "llm" }
+        +-- timeout 8s, HTTP error, or fewer than 3 valid lines
+              --> 3 fixed lines, source: "fallback"
+```
+
+Signed-in users write to Firestore collection `messages`: `{ uid, text, occasion, relationship, createdAt }`. Rules allow each user to read, create, and delete only their own documents. Updates are rejected. Editing happens in the textarea before the save.
+
+Layout:
+
+- `functions/` callable, Gemini client, fallback copy, Vitest
+- `web/` Next.js App Router page
+- `firestore.rules` and `firebase.json` for the local emulators
+
+UI, the callable client, and screen state live in `web/src/components`, `web/src/lib`, and `web/src/hooks`.
+
+## Decisions
+
+- The function input is `{ occasion, relationship, language }`. `language` is the language of the three lines (`pt`, `en`, or `es`). The original brief only named occasion and relationship. The message language is a separate control from the language of the whole page.
+- A failure is an 8 second timeout, any HTTP error from Gemini (including 429 and 5xx), a missing key, or a reply that does not contain three non-empty lines of at most 200 characters. The function then returns the fixed lines. It does not mix model text with template text, so `source` stays honest. The client shows an error only when the callable itself cannot be reached. A fallback response is a success with a notice.
+- Invalid ids are rejected with `invalid-argument`. The page only sends ids from the lists, so a person using the form does not see that error.
+- Occasions and relationships are fixed lists (birthday through thank-you, friend through colleague). The acceptance pair is birthday + friend.
+- The 200 character limit is enforced in the model prompt, the fallback check, the textarea, and the Firestore rules.
+- The person can edit a suggestion before saving it, and can delete a saved message.
+- No cache and no rate limit. A 429 from the free tier falls through to the template.
+- The page talks to the function directly. A Next.js route was not added, because that would be a second server hop and the Firebase callable already keeps the key off the browser.
+
+## How I would do this in production
+
+- Create a real Firebase project, enable Google sign-in, deploy the function, the rules, and the indexes, and store `GEMINI_API_KEY` in Secret Manager. The emulator login is a fake account picker. Real Google sign-in needs the OAuth client from the Firebase console.
+- Cache identical prompts for a short TTL, keyed by a hash of occasion, relationship, and language. Skip the cache for fallback rows. A refresh control can bypass it when the lines should vary.
+- Rate-limit the callable per signed-in user and per IP, and return the same fallback (or a clear limit message) when the limit is hit. The free Gemini tier is already rate-limited.
+- Keep the three languages as a small dictionary. More locales would move into message catalogs. The original spec left i18n out of scope. The product decision was to ship Portuguese, English, and Spanish for the page and for the generated lines.
+- Payments stay out. A paid tier would gate saves or longer lines behind Firebase Auth custom claims, not in this page.
+
+## How AI was used
+
+Grok was used as a pair on this solution. The product choices were set first: Gemini's free tier, the occasion and relationship lists, an emulator instead of a cloud project, always three lines, a visible fallback notice, edit-before-save, delete, a 200 character limit, and Portuguese, English, and Spanish for both the interface and the message. Grok implemented the function, the rules, the page, and the Vitest fallback tests from that plan. The fallback copy, the failure rules, and the decision to keep the key only in the function were reviewed against the spec rather than accepted as generated.
+
+---
+
 # Technical Test — Full Stack Developer AI-First
 
 **Role:** Full Stack Developer AI-First  

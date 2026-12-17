@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /messages/{messageId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid", "text", "occasion", "relationship", "createdAt"])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 200
+        && request.resource.data.occasion in [
+          "birthday",
+          "christmas",
+          "new-year",
+          "mothers-day",
+          "fathers-day",
+          "valentines",
+          "childrens-day",
+          "wedding",
+          "anniversary",
+          "graduation",
+          "new-baby",
+          "housewarming",
+          "thanks"
+        ]
+        && request.resource.data.relationship in [
+          "friend",
+          "partner",
+          "spouse",
+          "mother",
+          "father",
+          "child",
+          "sibling",
+          "grandfather",
+          "grandmother",
+          "uncle-aunt",
+          "cousin",
+          "parent-in-law",
+          "colleague"
+        ]
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
+  }
+
+  function signedIn() {
+    return request.auth != null;
+  }
+}

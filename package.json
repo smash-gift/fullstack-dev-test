@@ -1,0 +1,12 @@
+{
+  "name": "smash-messages",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix functions test",
+    "emulators": "npm --prefix functions run build && firebase emulators:start",
+    "dev": "npm --prefix web run dev"
+  },
+  "devDependencies": {
+    "firebase-tools": "^14.11.0"
+  }
+}
