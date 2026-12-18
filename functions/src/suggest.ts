@@ -47,6 +47,8 @@ export function buildPrompt(input: ParsedInput): string {
     `Relationship: ${relationshipLabel(input.language, input.relationship)}`,
     `Write every message in ${languageName(input.language)}.`,
     `Each message is one or two sentences and has at most ${MAX_MESSAGE_LENGTH} characters.`,
+    "Write the way a person would write inside a card: warm, specific, and in full sentences.",
+    "Mention the occasion and the relationship inside the sentence. Do not label them, and do not leave the occasion as its own sentence.",
     "Do not number the messages and do not add a title.",
     'Return JSON with this shape: {"suggestions":["...","...","..."]}',
   ].join("\n");

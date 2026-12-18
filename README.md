@@ -44,7 +44,7 @@ Tests:
 npm test
 ```
 
-The acceptance check is Aniversário + Amigo(a), which are the default values on the form.
+The page opens in Portuguese. Occasion and relationship start as Aniversário and Amigo(a), and the message language starts as Português. A saved interface language in the browser overrides the page language. The acceptance check is that same pair.
 
 ## Architecture
 

@@ -82,6 +82,19 @@ describe("fallback path", () => {
     expect(callLlm).not.toHaveBeenCalled();
   });
 
+  it("phrases fallback lines as card notes", () => {
+    expect(
+      fallbackSuggestions({ occasion: "birthday", relationship: "friend", language: "en" }),
+    ).toEqual([
+      "Happy Birthday, Friend. This gift is for you, with care.",
+      "For you, Friend. Happy Birthday, and a gift for a moment that is yours.",
+      "Friend, you matter. Happy Birthday, and this gift says so.",
+    ]);
+    expect(fallbackSuggestions(birthdayFriend)[0]).toBe(
+      "Feliz Aniversário, Amigo(a). Este presente é para você, com carinho.",
+    );
+  });
+
   it("keeps every fallback line within the character limit", () => {
     for (const language of LANGUAGE_IDS) {
       for (const occasion of OCCASION_IDS) {

@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="pt-BR"
       className={`${inter.variable} ${rubik.variable} h-full antialiased`}
     >
       <body className="flex min-h-full min-w-0 flex-col bg-background text-foreground">

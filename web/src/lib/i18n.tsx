@@ -3,18 +3,23 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { LanguageId, OccasionId, RelationshipId } from "@/lib/options";
 
-const STORAGE_KEY = "smash-ui-language";
+const STORAGE_KEY = "smash-ui-locale";
+const DEFAULT_UI_LANGUAGE: LanguageId = "pt";
 
 type Copy = {
   appTitle: string;
   appSubtitle: string;
+  emptyHint: string;
   uiLanguage: string;
   messageLanguage: string;
   occasion: string;
   relationship: string;
   suggest: string;
   suggesting: string;
+  suggestions: string;
   fallbackNotice: string;
+  copy: string;
+  copied: string;
   serviceError: string;
   actionError: string;
   signIn: string;
@@ -38,14 +43,18 @@ type Copy = {
 const copy: Record<LanguageId, Copy> = {
   pt: {
     appTitle: "Smash Mensagens",
-    appSubtitle: "Três frases curtas para um gift card.",
+    appSubtitle: "As palavras certas pro seu cartão-presente, em segundos.",
+    emptyHint: "Escolha uma ocasião e uma relação para receber 3 ideias de cartão-presente.",
     uiLanguage: "Idioma do sistema",
     messageLanguage: "Idioma da mensagem",
     occasion: "Ocasião",
     relationship: "Relação",
     suggest: "Sugerir",
     suggesting: "Sugerindo…",
+    suggestions: "Sugestões",
     fallbackNotice: "O gerador não respondeu. Estas três frases são um modelo pronto.",
+    copy: "Copiar",
+    copied: "Copiado!",
     serviceError: "Não consegui falar com o serviço de sugestões. Tente de novo.",
     actionError: "Não consegui salvar ou apagar. Tente de novo.",
     signIn: "Entrar com Google",
@@ -95,14 +104,18 @@ const copy: Record<LanguageId, Copy> = {
   },
   en: {
     appTitle: "Smash Messages",
-    appSubtitle: "Three short lines for a gift card.",
+    appSubtitle: "The right words for any gift card, in seconds.",
+    emptyHint: "Pick an occasion and relationship to get 3 gift card ideas.",
     uiLanguage: "System language",
     messageLanguage: "Message language",
     occasion: "Occasion",
     relationship: "Relationship",
     suggest: "Suggest",
     suggesting: "Suggesting…",
+    suggestions: "Suggestions",
     fallbackNotice: "The generator did not respond. These three lines are a ready-made template.",
+    copy: "Copy",
+    copied: "Copied!",
     serviceError: "I could not reach the suggestion service. Try again.",
     actionError: "I could not save or delete that. Try again.",
     signIn: "Sign in with Google",
@@ -152,14 +165,18 @@ const copy: Record<LanguageId, Copy> = {
   },
   es: {
     appTitle: "Smash Mensajes",
-    appSubtitle: "Tres frases cortas para una tarjeta de regalo.",
+    appSubtitle: "Las palabras perfectas para tu tarjeta regalo, en segundos.",
+    emptyHint: "Elige una ocasión y una relación para recibir 3 ideas de tarjeta regalo.",
     uiLanguage: "Idioma del sistema",
     messageLanguage: "Idioma del mensaje",
     occasion: "Ocasión",
     relationship: "Relación",
     suggest: "Sugerir",
     suggesting: "Sugiriendo…",
+    suggestions: "Sugerencias",
     fallbackNotice: "El generador no respondió. Estas tres frases son un modelo listo.",
+    copy: "Copiar",
+    copied: "¡Copiado!",
     serviceError: "No pude hablar con el servicio de sugerencias. Inténtalo de nuevo.",
     actionError: "No pude guardar o borrar. Inténtalo de nuevo.",
     signIn: "Entrar con Google",
@@ -209,17 +226,10 @@ const copy: Record<LanguageId, Copy> = {
   },
 };
 
-const UI_LANGUAGE_LABELS: Record<LanguageId, string> = {
-  pt: "Português",
-  en: "English",
-  es: "Español",
-};
-
 type I18nValue = {
   language: LanguageId;
   setLanguage: (language: LanguageId) => void;
   t: Copy;
-  uiLanguageLabel: (language: LanguageId) => string;
 };
 
 const listeners = new Set<() => void>();
@@ -227,7 +237,7 @@ const listeners = new Set<() => void>();
 function readLanguage(): LanguageId {
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (stored === "pt" || stored === "en" || stored === "es") return stored;
-  return "en";
+  return DEFAULT_UI_LANGUAGE;
 }
 
 function subscribeLanguage(listener: () => void): () => void {
@@ -244,7 +254,7 @@ function writeLanguage(language: LanguageId): void {
 const I18nContext = createContext<I18nValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const language = useSyncExternalStore(subscribeLanguage, readLanguage, (): LanguageId => "en");
+  const language = useSyncExternalStore(subscribeLanguage, readLanguage, (): LanguageId => DEFAULT_UI_LANGUAGE);
 
   useEffect(() => {
     document.documentElement.lang = language === "pt" ? "pt-BR" : language;
@@ -255,7 +265,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       language,
       setLanguage: writeLanguage,
       t: copy[language],
-      uiLanguageLabel: (item) => UI_LANGUAGE_LABELS[item],
     }),
     [language],
   );
