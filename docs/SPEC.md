@@ -11,17 +11,25 @@ curtas de mensagem para um gift card.
 
 ## Regras
 - A chave do LLM NUNCA vai pro navegador: só a Cloud Function usa.
-- A function onCall "suggestMessages" recebe { occasion, relationship }
-  e devolve { suggestions: string[], source: "llm" | "fallback" }.
-- Falha do LLM = timeout (8s), erro 429, erro 5xx ou resposta com menos
-  de 2 sugestões. Nesses casos devolve mensagens de template fixo,
-  source = "fallback". Nunca devolve erro cru pro cliente.
+- A function onCall "suggestMessages" recebe `{ occasion, relationship }`
+  e, se vier, `language`. Sem `language`, o padrão é `"pt"`.
+  Devolve `{ suggestions, source }` com exatamente 3 strings e
+  `source` = `"llm"` ou `"fallback"`.
+- `occasion` e `relationship` são obrigatórios e têm de ser ids da lista
+  fixa. `language`, quando enviado, é `pt`, `en` ou `es`.
+- Uma resposta do modelo só vale com 3 sugestões válidas: texto não vazio
+  e no máximo 200 caracteres. Timeout de 8s, erro HTTP (incluindo 429 e
+  5xx), chave ausente ou menos de 3 linhas válidas devolvem 3 mensagens
+  de template fixo, `source` = `"fallback"`. Nunca devolve erro cru.
+- Cache em memória de 1 hora, no máximo 100 entradas, só para respostas
+  do LLM. Fallback não entra no cache.
+- Limite de 20 chamadas por IP a cada 5 minutos. Acima disso a function
+  responde `resource-exhausted` e não chama o modelo.
 - Firestore: coleção "messages" com { uid, text, occasion, relationship,
   createdAt }. Cada usuário só lê, cria e apaga as PRÓPRIAS mensagens.
 
 ## Fora do escopo
-Pagamento, i18n, deploy, cache, rate limit (vão para o README como
-"como eu faria em produção").
+Pagamento, deploy e catálogos de idioma além de pt, en e es.
 
 ## Pronto quando
 - Fluxo Aniversário + Amigo funciona de ponta a ponta no emulador.

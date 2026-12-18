@@ -3,7 +3,7 @@ import { clearSuggestionCache } from "./cache";
 import { LANGUAGE_IDS, OCCASION_IDS, RELATIONSHIP_IDS, type ParsedInput } from "./catalog";
 import { fallbackSuggestions, MAX_MESSAGE_LENGTH } from "./fallback";
 import { callGemini, LlmHttpError, parseModelText } from "./gemini";
-import { InputError, suggestMessages, takeThree } from "./suggest";
+import { InputError, suggestMessages, takeThree, type LlmClient } from "./suggest";
 
 const birthdayFriend: ParsedInput = {
   occasion: "birthday",
@@ -80,6 +80,20 @@ describe("fallback path", () => {
       suggestMessages({ occasion: "halloween", relationship: "friend", language: "pt" }, callLlm),
     ).rejects.toBeInstanceOf(InputError);
     expect(callLlm).not.toHaveBeenCalled();
+  });
+
+  it("uses Portuguese when the call omits language", async () => {
+    const callLlm = vi.fn<LlmClient>(async () => ["Uma.", "Duas.", "Três."]);
+
+    const result = await suggestMessages({ occasion: "birthday", relationship: "friend" }, callLlm);
+
+    expect(result).toEqual({
+      suggestions: ["Uma.", "Duas.", "Três."],
+      source: "llm",
+    });
+    expect(callLlm).toHaveBeenCalledTimes(1);
+    const input = callLlm.mock.calls[0]?.[0];
+    expect(input).toEqual({ occasion: "birthday", relationship: "friend", language: "pt" });
   });
 
   it("phrases fallback lines as card notes", () => {

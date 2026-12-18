@@ -24,7 +24,7 @@ export function clientAuth(): Auth {
   if (!auth) {
     auth = getAuth(firebaseApp());
     if (useEmulators) {
-      connectAuthEmulator(auth, envHost("NEXT_PUBLIC_AUTH_EMULATOR_URL", "http://127.0.0.1:9099"), {
+      connectAuthEmulator(auth, host(process.env.NEXT_PUBLIC_AUTH_EMULATOR_URL, "http://127.0.0.1:9099"), {
         disableWarnings: true,
       });
     }
@@ -36,7 +36,7 @@ export function clientDb(): Firestore {
   if (!db) {
     db = getFirestore(firebaseApp());
     if (useEmulators) {
-      const url = new URL(envHost("NEXT_PUBLIC_FIRESTORE_EMULATOR_URL", "http://127.0.0.1:8080"));
+      const url = new URL(host(process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_URL, "http://127.0.0.1:8080"));
       connectFirestoreEmulator(db, url.hostname, Number(url.port));
     }
   }
@@ -47,14 +47,13 @@ export function clientFunctions(): Functions {
   if (!functions) {
     functions = getFunctions(firebaseApp(), "us-central1");
     if (useEmulators) {
-      const url = new URL(envHost("NEXT_PUBLIC_FUNCTIONS_EMULATOR_URL", "http://127.0.0.1:5001"));
+      const url = new URL(host(process.env.NEXT_PUBLIC_FUNCTIONS_EMULATOR_URL, "http://127.0.0.1:5001"));
       connectFunctionsEmulator(functions, url.hostname, Number(url.port));
     }
   }
   return functions;
 }
 
-function envHost(name: string, fallback: string): string {
-  const value = process.env[name];
+function host(value: string | undefined, fallback: string): string {
   return value && value.length > 0 ? value : fallback;
 }

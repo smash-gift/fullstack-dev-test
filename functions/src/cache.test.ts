@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SUGGESTION_TTL_MS, clearSuggestionCache } from "./cache";
+import type { ParsedInput } from "./catalog";
 import { fallbackSuggestions } from "./fallback";
 import { suggestMessages } from "./suggest";
 
@@ -7,7 +8,7 @@ const birthdayFriend = {
   occasion: "birthday",
   relationship: "friend",
   language: "en",
-};
+} satisfies ParsedInput;
 
 const llmLines = ["Have a bright birthday.", "Enjoy the day.", "A gift for a good friend."];
 

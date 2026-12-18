@@ -33,11 +33,17 @@ export function parseInput(raw: unknown): ParsedInput {
   const data = raw as Record<string, unknown>;
   const occasion = typeof data.occasion === "string" ? normalizeCachePart(data.occasion) : data.occasion;
   const relationship = typeof data.relationship === "string" ? normalizeCachePart(data.relationship) : data.relationship;
-  const language = typeof data.language === "string" ? normalizeCachePart(data.language) : data.language;
+  const language = requestedLanguage(data.language);
   if (!isOccasion(occasion) || !isRelationship(relationship) || !isLanguage(language)) {
     throw new InputError("Invalid occasion, relationship, or language.");
   }
   return { occasion, relationship, language };
+}
+
+/** A missing `language` keeps the original `{ occasion, relationship }` call working. */
+function requestedLanguage(value: unknown): unknown {
+  if (value === undefined) return "pt";
+  return typeof value === "string" ? normalizeCachePart(value) : value;
 }
 
 export function buildPrompt(input: ParsedInput): string {

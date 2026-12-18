@@ -40,6 +40,13 @@ const EMPTY_ACTIONS: AccountActions = {
   deletingId: null,
 };
 
+type SuggestionDrafts = {
+  lines: string[];
+  source: "llm" | "fallback";
+  occasion: OccasionId;
+  relationship: RelationshipId;
+};
+
 function isRateLimit(error: unknown): boolean {
   if (!error || typeof error !== "object" || !("code" in error)) return false;
   return error.code === "functions/resource-exhausted" || error.code === "resource-exhausted";
@@ -67,8 +74,7 @@ export function Suggester() {
   const [occasion, setOccasion] = useState<OccasionId>("birthday");
   const [relationship, setRelationship] = useState<RelationshipId>("friend");
   const [messageLanguage, setMessageLanguage] = useState<LanguageId>("pt");
-  const [drafts, setDrafts] = useState<string[]>([]);
-  const [source, setSource] = useState<"llm" | "fallback" | null>(null);
+  const [suggestion, setSuggestion] = useState<SuggestionDrafts | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState<"down" | "limit" | null>(null);
   const [book, setBook] = useState<ActionBook>({ byUid: {} });
@@ -78,28 +84,52 @@ export function Suggester() {
   const rootRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suggestRequest = useRef(0);
+  const drafts = suggestion?.lines ?? [];
+  const source = suggestion?.source ?? null;
 
   async function onSuggest(event: FormEvent) {
     event.preventDefault();
+    const requestedOccasion = occasion;
+    const requestedRelationship = relationship;
+    const requestedLanguage = messageLanguage;
+    const requestId = suggestRequest.current + 1;
+    suggestRequest.current = requestId;
     setSuggesting(true);
     setSuggestError(null);
     setBook((current) => writeActions(current, accountUid, (next) => ({ ...next, saveError: false })));
     try {
-      const result = await requestSuggestions({ occasion, relationship, language: messageLanguage });
-      setDrafts([...result.suggestions]);
-      setSource(result.source);
+      const result = await requestSuggestions({
+        occasion: requestedOccasion,
+        relationship: requestedRelationship,
+        language: requestedLanguage,
+      });
+      if (suggestRequest.current !== requestId) return;
+      setSuggestion({
+        lines: [...result.suggestions],
+        source: result.source,
+        occasion: requestedOccasion,
+        relationship: requestedRelationship,
+      });
       setBook((current) => writeActions(current, accountUid, (next) => ({ ...next, savedIndexes: [] })));
       setCopiedIndex(null);
       setMotionTick((tick) => tick + 1);
     } catch (error) {
+      if (suggestRequest.current !== requestId) return;
       setSuggestError(isRateLimit(error) ? "limit" : "down");
     } finally {
-      setSuggesting(false);
+      if (suggestRequest.current === requestId) setSuggesting(false);
     }
   }
 
   function updateDraft(index: number, value: string) {
-    setDrafts((current) => current.map((line, lineIndex) => (lineIndex === index ? value : line)));
+    setSuggestion((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        lines: current.lines.map((line, lineIndex) => (lineIndex === index ? value : line)),
+      };
+    });
     setBook((current) =>
       writeActions(current, accountUid, (next) => ({
         ...next,
@@ -111,10 +141,16 @@ export function Suggester() {
   async function onSave(index: number) {
     const text = drafts[index]?.trim() ?? "";
     const savedFor = auth.user?.uid;
-    if (!savedFor || text.length === 0 || text.length > MAX_MESSAGE_LENGTH) return;
+    const savedWith = suggestion;
+    if (!savedFor || !savedWith || text.length === 0 || text.length > MAX_MESSAGE_LENGTH) return;
     setBook((current) => writeActions(current, savedFor, (next) => ({ ...next, savingIndex: index, saveError: false })));
     try {
-      await saveMessage({ uid: savedFor, text, occasion, relationship });
+      await saveMessage({
+        uid: savedFor,
+        text,
+        occasion: savedWith.occasion,
+        relationship: savedWith.relationship,
+      });
       setBook((current) =>
         writeActions(current, savedFor, (next) => ({
           ...next,
@@ -248,6 +284,7 @@ export function Suggester() {
                 label={t.occasion}
                 value={occasion}
                 onChange={setOccasion}
+                disabled={suggesting}
                 options={OCCASION_IDS.map((id) => ({ value: id, label: t.occasions[id] }))}
               />
               <Choice
@@ -255,6 +292,7 @@ export function Suggester() {
                 label={t.relationship}
                 value={relationship}
                 onChange={setRelationship}
+                disabled={suggesting}
                 options={RELATIONSHIP_IDS.map((id) => ({ value: id, label: t.relationships[id] }))}
               />
               <Choice
@@ -262,6 +300,7 @@ export function Suggester() {
                 label={t.messageLanguage}
                 value={messageLanguage}
                 onChange={setMessageLanguage}
+                disabled={suggesting}
                 options={LANGUAGE_IDS.map((id) => ({ value: id, label: t.languages[id] }))}
               />
             </CardContent>
@@ -292,7 +331,11 @@ export function Suggester() {
             {drafts.map((draft, index) => {
               const text = draft.trim();
               const canSave =
-                Boolean(auth.user) && text.length > 0 && text.length <= MAX_MESSAGE_LENGTH && savingIndex !== index;
+                Boolean(auth.user) &&
+                suggestion !== null &&
+                text.length > 0 &&
+                text.length <= MAX_MESSAGE_LENGTH &&
+                savingIndex !== index;
               return (
                 <Card
                   key={index}
@@ -555,12 +598,14 @@ function Choice<T extends string>({
   value,
   onChange,
   options,
+  disabled = false,
 }: {
   id: string;
   label: string;
   value: T;
   onChange: (value: T) => void;
   options: Array<{ value: T; label: string }>;
+  disabled?: boolean;
 }) {
   return (
     <div className="grid min-w-0 gap-1.5">
@@ -569,6 +614,7 @@ function Choice<T extends string>({
       </label>
       <Select
         value={value}
+        disabled={disabled}
         onValueChange={(next) => {
           if (next) onChange(next as T);
         }}

@@ -16,8 +16,6 @@ npm --prefix functions install
 npm --prefix web install
 ```
 
-`web/node_modules` is already installed in this workspace. The other two installs add the function tests and the Firebase emulators.
-
 Optional. Put `GEMINI_API_KEY` in `functions/.secret.local` (or `functions/.env`, copied from `functions/.env.example`). The key comes from [Google AI Studio](https://aistudio.google.com). These files stay out of git. Without a key the page still returns three template lines (`source: "fallback"`). The model is `gemini-3.5-flash-lite`, which Google lists as free of charge on the no-billing tier. Restart the emulators after changing the key.
 
 Two terminals:
@@ -27,7 +25,7 @@ npm run emulators
 npm run dev
 ```
 
-Open http://localhost:3000. The emulators use the demo project id `demo-smash-messages`. Nothing is created in the Firebase console, and the "not authenticated" CLI warning can be ignored. The Firestore emulator needs a JDK. This setup runs on the JDK already installed here. firebase-tools 15 will ask for JDK 21.
+Open http://localhost:3000. The emulators use the demo project id `demo-smash-messages`. Nothing is created in the Firebase console, and the "not authenticated" CLI warning can be ignored. The Firestore emulator needs a JDK (firebase-tools 15 requires JDK 21).
 
 - Auth emulator: http://127.0.0.1:9099
 - Functions emulator: http://127.0.0.1:5001
@@ -77,7 +75,7 @@ UI, the callable client, and screen state live in `web/src/components`, `web/src
 
 ## Decisions
 
-- The function input is `{ occasion, relationship, language }`. `language` is the language of the three lines (`pt`, `en`, or `es`). The original brief only named occasion and relationship. The message language is a separate control from the language of the whole page.
+- The function input is `{ occasion, relationship, language? }`. `occasion` and `relationship` are required ids. `language` is the language of the three lines (`pt`, `en`, or `es`). When the field is omitted, the function uses `pt`, so `{ occasion, relationship }` still works. The message language is a separate control from the language of the whole page.
 - A failure is an 8 second timeout, any HTTP error from Gemini (including 429 and 5xx), a missing key, or a reply that does not contain three non-empty lines of at most 200 characters. The function then returns the fixed lines. It does not mix model text with template text, so `source` stays honest. The client shows an error only when the callable itself cannot be reached. A fallback response is a success with a notice.
 - Invalid ids are rejected with `invalid-argument`. The page only sends ids from the lists, so a person using the form does not see that error.
 - Occasions and relationships are fixed lists (birthday through thank-you, friend through colleague). The acceptance pair is birthday + friend.

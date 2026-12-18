@@ -32,7 +32,7 @@ Frontend
 Docs and tests
 - [x] README: how to run, architecture (ASCII diagram), decisions, failure handling, cost/cache, AI usage
 - [ ] README: Mermaid diagram (currently ASCII only)
-- [x] Vitest backend tests incl. fallback path, suggestion cache, and IP limit (18 tests)
+- [x] Vitest backend tests incl. fallback path, suggestion cache, IP limit, and a call that omits `language` (19 tests)
 - [ ] Frontend tests (Vitest + Testing Library or Playwright) — optional, not present
 - [ ] Push + PR — only when Karen asks
 
@@ -49,7 +49,7 @@ Extras (optional): Auth emulator Google sign-in [x], Firestore saved messages + 
 | 20 requests per IP per 5 minutes, in memory | Stops one address from looping the callable. Cache hits count. Over the limit the function returns `resource-exhausted` and skips Gemini. Each instance has its own buckets. |
 | 8s timeout via `AbortSignal.timeout` + timer | Fail fast instead of hanging the UI. |
 | Fixed id lists for occasions, relationships, languages | Input validation is a whitelist; Firestore rules reuse the same ids. |
-| Extra request field `language` (`pt` / `en` / `es`) | Product choice: suggestions in Portuguese, English or Spanish. |
+| Optional request field `language` (`pt` / `en` / `es`, default `pt`) | Suggestions in Portuguese, English, or Spanish. A call that omits the field still matches the original brief and uses Portuguese. |
 | Browser calls the function directly with `httpsCallable` | No extra Next.js hop; key still stays in the function. |
 | Secret loaded from `functions/.secret.local` (or `functions/.env`) by `src/env.ts` | Simple local setup. Note: `defineSecret` is **not** used in the current code. |
 | Local emulators with demo project `demo-smash-messages` | No real Firebase project needed. |
@@ -101,17 +101,17 @@ Request (`request.data`):
 ```json
 { "occasion": "birthday", "relationship": "friend", "language": "pt" }
 ```
-`occasion` and `relationship` must be ids from the fixed lists; `language` is `pt`, `en` or `es`.
+`occasion` and `relationship` must be ids from the fixed lists. `language` is optional. When it is omitted, the function uses `pt`. When it is sent, it must be `pt`, `en`, or `es`.
 
 Response:
 ```json
 { "suggestions": ["...", "...", "..."], "source": "llm" }
 ```
-`source` is `"llm"` or `"fallback"`.
+`suggestions` is exactly three valid lines. `source` is `"llm"` or `"fallback"`.
 
-Errors: invalid ids → HttpsError `invalid-argument`; unexpected errors → `internal` with a generic message. LLM failures are **not** errors: they return `source: "fallback"`.
+Errors: invalid ids → HttpsError `invalid-argument`; unexpected errors → `internal` with a generic message. LLM failures are **not** errors: they return `source: "fallback"`. A model reply is stored in the in-memory cache for 1 hour. Fallback replies are not stored. Each IP may call the function 20 times every 5 minutes.
 
-Note: the original brief and `docs/SPEC.md` name only `{ occasion, relationship }`; the current code also requires `language`.
+The page still sends `language`. A body with only `{ occasion, relationship }` uses Portuguese. `docs/SPEC.md` describes that contract.
 
 ## 6. Env vars and secrets (names only)
 
@@ -143,7 +143,7 @@ Default UI language is Portuguese (`pt`). The HTML root is `lang="pt-BR"`. A sav
 
 Done
 - `functions/` implemented: callable, validation, Gemini client, timeout, fallback, local secret loader.
-- Vitest: 18 tests passing (fallback on timeout/429/5xx, invalid input, env loader, model parsing, cache hit, 1-hour TTL expiry, fallback not stored, natural fallback copy, IP limit).
+- Vitest: 19 tests passing (fallback on timeout/429/5xx, invalid input, omitted `language` defaults to `pt`, env loader, model parsing, cache hit, 1-hour TTL expiry, fallback not stored, natural fallback copy, IP limit).
 - Functions `tsc` build passes.
 - `web/` implemented: suggester page, shadcn components, Firebase client, callable client, Auth + saved messages hooks, i18n. Web lint and `tsc --noEmit` pass.
 - Suggestion save buttons follow the signed-in Firebase uid (2026-12-17). Switching accounts without a reload shows Salvar / Save again. The suggestion text stays. A save that finishes after the switch updates only the account that started it.
@@ -161,12 +161,12 @@ Done
 - `suggestMessages` allows 20 calls per IP in 5 minutes and returns `resource-exhausted` after that. The page shows a wait message. Cache hits count. Buckets are per instance.
 - Prompt-injection review, no code change. The callable only accepts occasion, relationship, and language ids from the fixed lists. `buildPrompt` interpolates the server labels for those ids. Extra request text is ignored, and text glued onto an id fails validation before Gemini is called. The model has no tools. A free-text field concatenated into that same prompt would be read as an instruction.
 - `enforceAppCheck` was turned on, then removed. The demo project cannot issue an App Check token, and the functions emulator does not verify one with Google. With enforcement on, every local Suggest click failed and the page showed "Não consegui falar com o serviço de sugestões." That sentence means the callable itself failed. A Gemini failure still returns three template lines and the fallback notice. The IP limit has its own wait sentence.
+- Save uses the occasion and relationship from the request that produced the visible suggestions. The form selects stay disabled while a suggest call is in flight, and an older response does not replace a newer one. `language` may be omitted and then defaults to `pt`.
 
 Todo
 - Add a Mermaid diagram to the README (optional ASCII stays).
 - Suggest, save, and delete were exercised as Birthday + Friend. The default screen now shows Aniversário + Amigo(a) + Português; that pair was not submitted again.
 - Optional: frontend tests.
-- Align docs if `language` in the request should be mentioned against the original contract.
 - Push and open the PR — only when Karen asks.
 
 ## 9. Decision log
@@ -203,3 +203,4 @@ Todo
 - **2026-12-18** — Suggestion cache TTL is back to 1 hour. The IP limit stays at 20 calls per 5 minutes. No commit.
 - **2026-12-18** — Removed `enforceAppCheck` from `suggestMessages`. The demo project has no App Check backend, so the enforced check rejected every local call. The functions emulator also skips token verification, so a local token would not be a real attestation. The IP limit stays. No commit.
 - **2026-12-18** — Prompt-injection review, no code change and no commit. Closed id lists in `functions/src/catalog.ts` and `parseInput` stop caller text from reaching `buildPrompt`. Labels come from the server maps. A string appended to an id is rejected as `invalid-argument`. Model output stays three plain strings of at most 200 characters and is not sent back into the prompt.
+- **2026-12-18** — `language` is optional on `suggestMessages`. A body that omits it uses `pt`. An unknown language is still `invalid-argument`. Saving a suggestion writes the occasion and relationship from the request that produced those lines. Each suggest call keeps an id, so an older response does not replace a newer one, and the three form selects stay disabled while the call is in flight. `web/src/lib/firebase.ts` reads the emulator `NEXT_PUBLIC_*` URLs as static properties so Next.js can inline them. `docs/SPEC.md` now records the optional language, the three valid lines, the 1-hour LLM-only cache, and the 20 calls per IP per 5 minutes. The machine-specific install sentence was removed from the README. No commit.
