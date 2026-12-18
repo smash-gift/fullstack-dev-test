@@ -2,6 +2,8 @@
 
 A page that suggests three short gift-card messages. The browser never sees the Gemini key. Only the Cloud Function calls the model. If Gemini fails, the function returns three fixed lines and the page says they came from a template.
 
+Project notes live in [docs](docs/README.md).
+
 ## How to run
 
 Requirements: Node.js 20.
