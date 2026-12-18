@@ -1,4 +1,4 @@
-const TTL_MS = 60 * 60 * 1000;
+export const SUGGESTION_TTL_MS = 60 * 60 * 1000;
 const MAX_ITEMS = 100;
 
 export type CachedSuggestions = [string, string, string];
@@ -25,7 +25,7 @@ export function suggestionCacheKey(input: {
 export function readSuggestionCache(key: string, now = Date.now()): CachedSuggestions | null {
   const entry = store.get(key);
   if (!entry) return null;
-  if (now - entry.storedAt >= TTL_MS) {
+  if (now - entry.storedAt >= SUGGESTION_TTL_MS) {
     store.delete(key);
     return null;
   }
@@ -37,7 +37,7 @@ export function writeSuggestionCache(key: string, suggestions: CachedSuggestions
   store.set(key, { suggestions: copySuggestions(suggestions), storedAt: now });
   const expired: string[] = [];
   for (const [storedKey, entry] of store) {
-    if (now - entry.storedAt >= TTL_MS) expired.push(storedKey);
+    if (now - entry.storedAt >= SUGGESTION_TTL_MS) expired.push(storedKey);
   }
   for (const storedKey of expired) store.delete(storedKey);
   while (store.size > MAX_ITEMS) {

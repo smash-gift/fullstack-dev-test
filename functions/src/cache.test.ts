@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSuggestionCache } from "./cache";
+import { SUGGESTION_TTL_MS, clearSuggestionCache } from "./cache";
 import { fallbackSuggestions } from "./fallback";
 import { suggestMessages } from "./suggest";
 
@@ -42,11 +42,11 @@ describe("suggestion cache", () => {
     const callLlm = vi.fn(async () => llmLines);
 
     await suggestMessages(birthdayFriend, callLlm);
-    vi.mocked(Date.now).mockReturnValue(start + 60 * 60 * 1000 - 1);
+    vi.mocked(Date.now).mockReturnValue(start + SUGGESTION_TTL_MS - 1);
     await suggestMessages(birthdayFriend, callLlm);
     expect(callLlm).toHaveBeenCalledTimes(1);
 
-    vi.mocked(Date.now).mockReturnValue(start + 60 * 60 * 1000);
+    vi.mocked(Date.now).mockReturnValue(start + SUGGESTION_TTL_MS);
     const again = await suggestMessages(birthdayFriend, callLlm);
 
     expect(again.source).toBe("llm");

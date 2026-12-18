@@ -21,6 +21,7 @@ type Copy = {
   copy: string;
   copied: string;
   serviceError: string;
+  rateLimit: string;
   actionError: string;
   signIn: string;
   signOut: string;
@@ -56,6 +57,7 @@ const copy: Record<LanguageId, Copy> = {
     copy: "Copiar",
     copied: "Copiado!",
     serviceError: "Não consegui falar com o serviço de sugestões. Tente de novo.",
+    rateLimit: "Muitas sugestões em pouco tempo. Espere alguns minutos e tente de novo.",
     actionError: "Não consegui salvar ou apagar. Tente de novo.",
     signIn: "Entrar com Google",
     signOut: "Sair",
@@ -117,6 +119,7 @@ const copy: Record<LanguageId, Copy> = {
     copy: "Copy",
     copied: "Copied!",
     serviceError: "I could not reach the suggestion service. Try again.",
+    rateLimit: "Too many suggestions in a short time. Wait a few minutes and try again.",
     actionError: "I could not save or delete that. Try again.",
     signIn: "Sign in with Google",
     signOut: "Sign out",
@@ -178,6 +181,7 @@ const copy: Record<LanguageId, Copy> = {
     copy: "Copiar",
     copied: "¡Copiado!",
     serviceError: "No pude hablar con el servicio de sugerencias. Inténtalo de nuevo.",
+    rateLimit: "Demasiadas sugerencias en poco tiempo. Espera unos minutos y vuelve a intentarlo.",
     actionError: "No pude guardar o borrar. Inténtalo de nuevo.",
     signIn: "Entrar con Google",
     signOut: "Salir",

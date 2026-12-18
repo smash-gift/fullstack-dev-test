@@ -83,14 +83,15 @@ UI, the callable client, and screen state live in `web/src/components`, `web/src
 - Occasions and relationships are fixed lists (birthday through thank-you, friend through colleague). The acceptance pair is birthday + friend.
 - The 200 character limit is enforced in the model prompt, the fallback check, the textarea, and the Firestore rules.
 - The person can edit a suggestion before saving it, and can delete a saved message.
-- Repeated requests for the same occasion, relationship, and language reuse an in-memory cache for one hour, capped at 100 entries. The key is those three fields, lowercased and trimmed. Only a real model reply is stored. A fallback is never stored, so the next request tries Gemini again. Each running instance keeps its own map, and the map is empty after a restart or a cold start. There is still no rate limit. A 429 from the free tier falls through to the template and is not cached.
+- Repeated requests for the same occasion, relationship, and language reuse an in-memory cache for one hour, capped at 100 entries. The key is those three fields, lowercased and trimmed. Only a real model reply is stored. A fallback is never stored, so the next request tries Gemini again. Each running instance keeps its own map, and the map is empty after a restart or a cold start. A 429 from the free tier falls through to the template and is not cached.
+- Each IP can call `suggestMessages` 20 times in five minutes. The count includes cache hits. The 21st call returns `resource-exhausted` and does not call Gemini. The page then asks the person to wait. The buckets live in memory on that instance, so a restart clears them and another instance has its own count. The address is the socket IP. A forwarded header is used only when that address is missing.
 - The page talks to the function directly. A Next.js route was not added, because that would be a second server hop and the Firebase callable already keeps the key off the browser.
 
 ## How I would do this in production
 
 - Create a real Firebase project, enable Google sign-in, deploy the function, the rules, and the indexes, and store `GEMINI_API_KEY` in Secret Manager. The emulator login is a fake account picker. Real Google sign-in needs the OAuth client from the Firebase console.
 - Replace the in-memory map with Firestore or Redis so every instance shares one cache and a restart does not wipe it. Keep a short TTL and skip fallback rows. A refresh control can bypass the cache when the lines should vary.
-- Rate-limit the callable per signed-in user and per IP, and return the same fallback (or a clear limit message) when the limit is hit. The free Gemini tier is already rate-limited.
+- Share the IP buckets across instances (Firestore or Redis) and add a second limit per signed-in user. The free Gemini tier is already rate-limited.
 - Keep the three languages as a small dictionary. More locales would move into message catalogs. The original spec left i18n out of scope. The product decision was to ship Portuguese, English, and Spanish for the page and for the generated lines.
 - Payments stay out. A paid tier would gate saves or longer lines behind Firebase Auth custom claims, not in this page.
 

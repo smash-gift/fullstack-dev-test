@@ -40,6 +40,11 @@ const EMPTY_ACTIONS: AccountActions = {
   deletingId: null,
 };
 
+function isRateLimit(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error)) return false;
+  return error.code === "functions/resource-exhausted" || error.code === "resource-exhausted";
+}
+
 function accountKey(uid: string | null): string {
   return uid ?? "";
 }
@@ -65,7 +70,7 @@ export function Suggester() {
   const [drafts, setDrafts] = useState<string[]>([]);
   const [source, setSource] = useState<"llm" | "fallback" | null>(null);
   const [suggesting, setSuggesting] = useState(false);
-  const [suggestError, setSuggestError] = useState(false);
+  const [suggestError, setSuggestError] = useState<"down" | "limit" | null>(null);
   const [book, setBook] = useState<ActionBook>({ byUid: {} });
   const { savingIndex, savedIndexes, saveError, deletingId } = book.byUid[accountKey(accountUid)] ?? EMPTY_ACTIONS;
   const [motionTick, setMotionTick] = useState(0);
@@ -77,7 +82,7 @@ export function Suggester() {
   async function onSuggest(event: FormEvent) {
     event.preventDefault();
     setSuggesting(true);
-    setSuggestError(false);
+    setSuggestError(null);
     setBook((current) => writeActions(current, accountUid, (next) => ({ ...next, saveError: false })));
     try {
       const result = await requestSuggestions({ occasion, relationship, language: messageLanguage });
@@ -86,8 +91,8 @@ export function Suggester() {
       setBook((current) => writeActions(current, accountUid, (next) => ({ ...next, savedIndexes: [] })));
       setCopiedIndex(null);
       setMotionTick((tick) => tick + 1);
-    } catch {
-      setSuggestError(true);
+    } catch (error) {
+      setSuggestError(isRateLimit(error) ? "limit" : "down");
     } finally {
       setSuggesting(false);
     }
@@ -228,7 +233,7 @@ export function Suggester() {
       </section>
 
       {auth.error ? <Notice tone="error">{t.authError}</Notice> : null}
-      {suggestError ? <Notice tone="error">{t.serviceError}</Notice> : null}
+      {suggestError ? <Notice tone="error">{suggestError === "limit" ? t.rateLimit : t.serviceError}</Notice> : null}
       {saveError ? <Notice tone="error">{t.actionError}</Notice> : null}
 
       <div className="flex w-full min-w-0 flex-col items-start gap-4 tablet:flex-row tablet:gap-8">
